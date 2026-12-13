@@ -1,0 +1,44 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {"ckpt_name": "flux1-schnell-fp8.safetensors"}
+  },
+  "2": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["1", 1],
+      "text": "A simple black-and-white coloring book page for young children showing {subject}. Cute, friendly, rounded shapes. One big centered drawing, fully visible, plenty of white space around it. Thick clean black outlines, large empty white areas for coloring. Plain pure white background. No shading, no gray, no solid fills, no small details, no text, no letters."
+    }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {"clip": ["1", 1], "text": ""}
+  },
+  "4": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {"width": 640, "height": 512, "batch_size": 1}
+  },
+  "5": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["1", 0],
+      "positive": ["2", 0],
+      "negative": ["3", 0],
+      "latent_image": ["4", 0],
+      "seed": 0,
+      "steps": 4,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "6": {
+    "class_type": "VAEDecode",
+    "inputs": {"samples": ["5", 0], "vae": ["1", 2]}
+  },
+  "7": {
+    "class_type": "PreviewImage",
+    "inputs": {"images": ["6", 0]}
+  }
+}
