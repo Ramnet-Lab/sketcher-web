@@ -243,6 +243,7 @@ def create_app():
             except Exception:  # noqa: BLE001
                 # Undecodable audio or a model failure; never log the audio.
                 return reply(address, "error", log="listen_error")
+        text = safety.plain(text)
         if not text:
             return reply(address, "empty", message=SILENT)
         ms = round((monotonic() - start) * 1000)
@@ -272,6 +273,13 @@ def create_app():
         if not any(c.isalnum() for c in text):
             return reply(address, "empty")
         if len(text) > 300 or safety.blocked(text):
+            return reply(address, "unsafe")
+        # Check the raw text above (spelled-out "g-un"), then strip punctuation
+        # and join hero names ("Spider-Man!" becomes "spiderman") for the gate.
+        text = safety.plain(text)
+        if not text:
+            return reply(address, "empty")
+        if safety.blocked(text):
             return reply(address, "unsafe")
         if gate.locked():
             return reply(address, "busy")

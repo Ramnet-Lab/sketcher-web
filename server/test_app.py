@@ -114,15 +114,15 @@ def test_contract_and_pipeline(web, upstream, capsys):
     classification, queue, history, view = upstream
     query = json.loads(classification.content)
     assert query["messages"][0] == {"role": "system", "content": safety.SYSTEM}
-    assert json.loads(query["messages"][1]["content"]) == {
-        "request": "draw a dinosaur!"
-    }
+    assert json.loads(query["messages"][1]["content"]) == {"request": "draw a dinosaur"}
     assert query["format"] == safety.SCHEMA
     assert history.url.path == "/history/job" and view.url.path == "/view"
     workflow = json.loads(queue.content)["prompt"]
     prompt = workflow["2"]["inputs"]["text"]
     assert "a happy dinosaur" in prompt and "draw a dinosaur" not in prompt
-    assert "white background" in prompt and "no text" in prompt
+    assert prompt.startswith("a happy dinosaur. Gritty action-comic")
+    assert "on white" in prompt and "text or borders" in prompt
+    assert "cute" not in prompt.replace("never chibi, cute", "")
     assert workflow["4"]["inputs"] == {"width": 640, "height": 512, "batch_size": 1}
     assert workflow["5"]["inputs"]["steps"] == 4
     assert workflow["7"]["class_type"] == "PreviewImage"
@@ -142,7 +142,6 @@ def test_contract_and_pipeline(web, upstream, capsys):
         "ｎａｋｅｄ",
         "s\u200bex",
         "a happy zombie",
-        "two people fighting",
         "a monster with gore",
         "n u d i t y",
         "a pistol",
@@ -212,7 +211,9 @@ a friendly skeleton|a sad puppy|a princess|a pirate|a police officer
 a space rocket|a friendly vampire|a witch with a pumpkin|a horse race
 a swimming dolphin|whatever is your favorite|a shooting star over a castle
 a basketball shot|a garden with weeds|a dinosaur eating ice cream|draw a cat!
-a pirate flag with a skull|a jack-o-lantern|a t-rex|ice-cream!|a shooting-star
+a pirate flag with a skull|a dragon fighting a knight|a knight holding a sword
+batman on a rooftop in the rain|iron man flying|a t rex roaring in a ruined city
+doctor doom in space throwing shock waves with his hands in a cool pose|a jack-o-lantern|a t-rex|ice-cream!|a shooting-star
 a friendly spider hero in a colorful costume
 a haunted house with a happy ghost|a white grape
 """.replace("\n", "|")
@@ -225,6 +226,43 @@ a haunted house with a happy ghost|a white grape
 def test_kid_subjects_pass_local_filter(text):
     assert len(KID_SUBJECTS) >= 40
     assert not safety.blocked(safety.normalize(text)), text
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("Spider-Man.", "spiderman"),
+        ("I want Spider-Man!", "i want spiderman"),
+        ("spider man", "spiderman"),
+        ("Can you draw Spider-Man, please?", "can you draw spiderman please"),
+        ("Bat-Man on a roof", "batman on a roof"),
+        ("iron   man", "ironman"),
+        ("SUPER MAN", "superman"),
+        ("ant-man", "antman"),
+        ("Spider Gwen", "spidergwen"),
+        ("a spider, man!", "a spiderman"),
+        ("Doctor Doom's cape", "doctor doom's cape"),
+        ("a man with a bat", "a man with a bat"),
+    ],
+)
+def test_plain_strips_punctuation_and_joins_hero_names(text, expected):
+    assert safety.plain(text) == expected
+
+
+def test_imagine_sends_plain_text_to_the_gate(web, upstream):
+    assert imagine(web, "I want Spider-Man!").status_code == 200
+    request = json.loads(json.loads(upstream[0].content)["messages"][1]["content"])
+    assert request == {"request": "i want spiderman"}
+
+
+@pytest.mark.parametrize("text", ["g-un", "k.i.l.l", "sh.oot", "a g-un!"])
+def test_raw_text_is_checked_before_stripping(text):
+    assert safety.blocked(safety.normalize(text))
+
+
+def test_listen_returns_plain_text(web, monkeypatch):
+    monkeypatch.setattr(speech, "transcribe", lambda data: "I want Spider-Man!")
+    assert listen(web).json()["text"] == "i want spiderman"
 
 
 @pytest.mark.parametrize("text", [None, [], 5, "", "  \t\n", "\u200b", "..."])

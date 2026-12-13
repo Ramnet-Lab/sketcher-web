@@ -7,7 +7,7 @@
     "class_type": "CLIPTextEncode",
     "inputs": {
       "clip": ["1", 1],
-      "text": "A simple black-and-white coloring book page for young children showing {subject}. Cute, friendly, rounded shapes. One big centered drawing, fully visible, plenty of white space around it. Thick clean black outlines, large empty white areas for coloring. Plain pure white background. No shading, no gray, no solid fills, no small details, no text, no letters."
+      "text": "{subject}. Gritty action-comic ink art from a dark superhero comic for teens. Natural grown-up proportions, angular rugged anatomy and costumes, intense faces; never chibi, cute, kawaii, baby-like or rounded cartoon. Large recognizable subjects in one dramatic moment, strong silhouette, separated limbs, low or high camera angle. Rough brush-ink outlines, bold contours, thinner lines for details, faces, folds and joints. Battle-worn scuffs, torn capes, cracked armor, debris, sparks. A few speed lines and small spot blacks, sparse hatching on edges only. Generous white space between lines, no tiny textures or crosshatching. Moody city or cosmic setting in thinner, sparser lines that never cross the figures. Pure black ink on white, no gray, shading, gradients, large black fills, text or borders. White margin all around, everything fully visible."
     }
   },
   "3": {
