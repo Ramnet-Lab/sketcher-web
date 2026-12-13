@@ -1,0 +1,51 @@
+import asyncio
+import base64
+import copy
+import io
+import json
+import secrets
+from pathlib import Path
+
+import httpx
+from PIL import Image, ImageFilter
+
+COMFY = "http://192.168.2.2:8190"
+WORKFLOW = json.loads(Path(__file__).with_name("workflow.json").read_text())
+MODEL = WORKFLOW["1"]["inputs"]["ckpt_name"]
+
+
+def line_drawing(data: bytes) -> str:
+    with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
+        if image.size != (640, 512):
+            raise ValueError("Unexpected image dimensions")
+        gray = image.convert("L").filter(ImageFilter.MedianFilter(3))
+    lines = gray.point(lambda value: 255 if value >= 170 else 0, mode="1")
+    lines.info.clear()  # Drop embedded ComfyUI graph and other PNG metadata.
+    output = io.BytesIO()
+    lines.save(output, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(output.getvalue()).decode(
+        "ascii"
+    )
+
+
+async def draw(client: httpx.AsyncClient, subject: str) -> str:
+    graph = copy.deepcopy(WORKFLOW)
+    positive = graph["2"]["inputs"]
+    positive["text"] = positive["text"].format(subject=subject)
+    graph["5"]["inputs"]["seed"] = secrets.randbits(53)
+    queued = await client.post(f"{COMFY}/prompt", json={"prompt": graph})
+    job = queued.raise_for_status().json()["prompt_id"]
+    while True:
+        await asyncio.sleep(0.25)
+        response = await client.get(f"{COMFY}/history/{job}")
+        history = response.raise_for_status().json()
+        if job in history:
+            break
+    result = history[job]
+    if result["status"]["status_str"] != "success":
+        raise ValueError("Image generation failed")
+    preview = result["outputs"]["7"]["images"][0]
+    if preview["type"] != "temp":
+        raise ValueError("Expected a temporary preview")
+    image = await client.get(f"{COMFY}/view", params=preview)
+    return line_drawing(image.raise_for_status().content)
