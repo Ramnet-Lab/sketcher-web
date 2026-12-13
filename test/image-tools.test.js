@@ -9,6 +9,10 @@ import {
   outline,
   invert,
   processImage,
+  areaDownscale,
+  lineArt,
+  lineArtFromDark,
+  lineThreshold,
   TARGET_WIDTH,
   TARGET_HEIGHT,
 } from "../src/image-tools.js";
@@ -175,4 +179,152 @@ test("processImage keeps size and returns a fresh buffer", () => {
     assert.equal(out.data.length, 160 * 128 * 4);
     assert.notEqual(out.data, img.data);
   }
+});
+
+// ---------- area downscale and line drawing ----------
+
+const identity = (w, h, dw, dh) => ({ sx: 0, sy: 0, sw: w, sh: h, dx: 0, dy: 0, dw, dh });
+const isBlack = (img, x, y) => img.data[(y * img.width + x) * 4] === 0;
+
+test("areaDownscale averages a 2x2 checker into 50% grey", () => {
+  const img = createImage(2, 2);
+  setPx(img, 0, 0, [0, 0, 0, 255]);
+  setPx(img, 1, 1, [0, 0, 0, 255]);
+  const { image, dark } = areaDownscale(img, identity(2, 2, 1, 1), 1, 1);
+  const [r, g, b, a] = px(image, 0, 0);
+  for (const v of [r, g, b]) assert.ok(Math.abs(v - 127.5) <= 0.5, `got ${v}`);
+  assert.equal(a, 255);
+  assert.ok(Math.abs(dark[0] - 0.5) < 1e-6);
+});
+
+test("areaDownscale is exact for non-integer ratios", () => {
+  // 3 source pixels (black, white, black) onto 2: each destination pixel covers 1.5 source pixels.
+  const img = createImage(3, 1);
+  setPx(img, 0, 0, [0, 0, 0, 255]);
+  setPx(img, 2, 0, [0, 0, 0, 255]);
+  const { image, dark } = areaDownscale(img, identity(3, 1, 2, 1), 2, 1);
+  // Left: 1 black + 0.5 white over 1.5 -> 85.
+  assert.equal(px(image, 0, 0)[0], 85);
+  assert.equal(px(image, 1, 0)[0], 85);
+  assert.ok(Math.abs(dark[0] - 2 / 3) < 1e-6);
+});
+
+test("areaDownscale keeps letterbox area white and treats transparency as white", () => {
+  const img = createImage(320, 128, [0, 0, 0, 255]); // black, wide: letterboxed top and bottom
+  setPx(img, 0, 0, [0, 0, 0, 0]);
+  const { image, dark } = areaDownscale(img, placement(320, 128, "fit"));
+  assert.deepEqual(px(image, 80, 0), [255, 255, 255, 255]);
+  assert.deepEqual(px(image, 80, 31), [255, 255, 255, 255]);
+  assert.deepEqual(px(image, 80, 64), [0, 0, 0, 255]);
+  assert.deepEqual(px(image, 80, 127), [255, 255, 255, 255]);
+  assert.equal(dark[0], 0);
+  assert.equal(dark[64 * 160 + 80], 1);
+  // The transparent corner pixel is one quarter of destination (0, 32).
+  assert.equal(px(image, 0, 32)[0], 64);
+  assert.ok(Math.abs(dark[32 * 160] - 0.75) < 1e-6);
+});
+
+test("areaDownscale gives a partly covered edge pixel a white share", () => {
+  const img = createImage(10, 10, [0, 0, 0, 255]);
+  const place = { sx: 0, sy: 0, sw: 10, sh: 10, dx: 0.5, dy: 0, dw: 2, dh: 2 };
+  const { image, dark } = areaDownscale(img, place, 3, 2);
+  assert.equal(px(image, 0, 0)[0], 128); // half covered by black
+  assert.equal(px(image, 1, 0)[0], 0);
+  assert.equal(px(image, 2, 0)[0], 128);
+  assert.ok(Math.abs(dark[0] - 0.5) < 1e-6);
+});
+
+function lineSource() {
+  // A coloring page sized source: white with a 1-px vertical line and a 2-px diagonal.
+  const n = 1254;
+  const img = createImage(n, n);
+  for (let y = 100; y < 1150; y++) setPx(img, 600, y, [0, 0, 0, 255]);
+  for (let y = 100; y < 1150; y++) {
+    setPx(img, y - 50, y, [0, 0, 0, 255]);
+    setPx(img, y - 49, y, [0, 0, 0, 255]);
+  }
+  return img;
+}
+
+function blackInBand(out, y, x0, x1) {
+  for (let x = Math.max(0, x0); x <= Math.min(out.width - 1, x1); x++) if (isBlack(out, x, y)) return true;
+  return false;
+}
+
+test("lineArt keeps 1-px and 2-px source lines continuous at 10x reduction", () => {
+  const src = lineSource();
+  const p = placement(src.width, src.height, "fit");
+  const out = lineArt(src, p, { strength: 50 });
+  const k = p.dw / p.sw;
+  const y0 = Math.ceil(p.dy + 100 * k) + 1;
+  const y1 = Math.floor(p.dy + 1150 * k) - 1;
+  const vx = p.dx + 600.5 * k;
+  for (let y = y0; y <= y1; y++) {
+    assert.ok(blackInBand(out, y, Math.floor(vx) - 1, Math.floor(vx) + 1), `vertical line gap at row ${y}`);
+    const sy = (y + 0.5 - p.dy) / k; // source row at this destination row
+    const dx = p.dx + (sy - 49) * k;
+    assert.ok(blackInBand(out, y, Math.floor(dx) - 1, Math.floor(dx) + 1), `diagonal gap at row ${y}`);
+  }
+  // Lines stay thin: no row of the vertical line is more than 2 pixels wide.
+  const mid = Math.round((y0 + y1) / 2);
+  let width = 0;
+  for (let x = Math.floor(vx) - 3; x <= Math.floor(vx) + 3; x++) width += isBlack(out, x, mid) ? 1 : 0;
+  assert.ok(width >= 1 && width <= 2, `width ${width}`);
+  // Paper stays white.
+  assert.equal(isBlack(out, 150, 10), false);
+  assert.equal(isBlack(out, 20, 64), false);
+});
+
+test("lineArt output is pure black and white at projector size", () => {
+  const out = lineArt(lineSource(), placement(1254, 1254, "fit"));
+  assert.equal(out.width, 160);
+  assert.equal(out.height, 128);
+  for (let i = 0; i < out.data.length; i += 4) {
+    assert.ok(out.data[i] === 0 || out.data[i] === 255);
+    assert.equal(out.data[i + 3], 255);
+  }
+});
+
+const countBlack = (img) => {
+  let n = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i] === 0) n++;
+  return n;
+};
+
+test("lineArt bold thickens lines by a pixel each way", () => {
+  const src = lineSource();
+  const p = placement(src.width, src.height, "fit");
+  const thin = lineArt(src, p, { strength: 50 });
+  const bold = lineArt(src, p, { strength: 50, bold: true });
+  assert.ok(countBlack(bold) > countBlack(thin) * 2);
+  for (let i = 0; i < thin.data.length; i += 4) if (thin.data[i] === 0) assert.equal(bold.data[i], 0);
+});
+
+test("lineArt strength is monotonic", () => {
+  // Grey ramp of dark coverage: every threshold step should only add black.
+  const w = 160;
+  const h = 128;
+  const dark = new Float32Array(w * h);
+  for (let p = 0; p < dark.length; p++) dark[p] = ((p * 7919) % 1000) / 1000;
+  let prev = -1;
+  let prevImg = null;
+  for (let s = 0; s <= 100; s += 10) {
+    const out = lineArtFromDark(dark, w, h, { strength: s });
+    const n = countBlack(out);
+    assert.ok(n >= prev, `strength ${s}: ${n} < ${prev}`);
+    if (prevImg) for (let i = 0; i < out.data.length; i += 4) if (prevImg.data[i] === 0) assert.equal(out.data[i], 0);
+    prev = n;
+    prevImg = out;
+  }
+  assert.ok(lineThreshold(0) > lineThreshold(50) && lineThreshold(50) > lineThreshold(100));
+  assert.ok(Math.abs(lineThreshold(0) - 0.35) < 1e-9 && Math.abs(lineThreshold(100) - 0.03) < 1e-9);
+});
+
+test("areaDownscale of a 2048 px picture is fast", () => {
+  const img = createImage(2048, 2048);
+  const t0 = performance.now();
+  const { dark } = areaDownscale(img, placement(2048, 2048, "fit"));
+  lineArtFromDark(dark, 160, 128);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 400, `${ms.toFixed(0)} ms`);
 });

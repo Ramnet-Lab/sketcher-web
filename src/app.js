@@ -1,7 +1,15 @@
 // Sketcher Studio: the page that ties the gallery, "my picture" and the projector together.
 import { isSupported, Sketcher, TRANSFER_MODES } from "./ble.js";
 import { loadManifest, renderDrawing, stepCount } from "./library.js";
-import { placement, processImage, TARGET_WIDTH as W, TARGET_HEIGHT as H } from "./image-tools.js";
+import {
+  areaDownscale,
+  invert,
+  lineArtFromDark,
+  placement,
+  processImage,
+  TARGET_WIDTH as W,
+  TARGET_HEIGHT as H,
+} from "./image-tools.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +45,8 @@ const el = {
   levelLabel: $("level-label"),
   level: $("level"),
   invert: $("invert"),
+  boldRow: $("bold-row"),
+  bold: $("bold"),
   uploadError: $("upload-error"),
   transferMode: $("transfer-mode"),
   logBox: $("log-box"),
@@ -61,8 +71,9 @@ const state = {
   sel: { entry: null, step: null, image: null },
   // A gallery render in flight: { entry, step }. Send waits for it.
   pending: null,
-  // "My picture": decoded source and the processed 160x128 image.
-  mine: { source: null, name: "", image: null },
+  // "My picture": decoded source pixels, the resampled picture for the current
+  // placement (kept so slider moves only re-threshold), and the processed 160x128 image.
+  mine: { source: null, name: "", image: null, down: null, downHow: null },
   uploadToken: 0,
   entries: [],
   entryById: new Map(),
@@ -588,38 +599,66 @@ async function decodeImage(file) {
   }
 }
 
-function sourceSize(src) {
-  return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height };
+// Longest side kept from an uploaded picture; bounds memory and resample time.
+const MAX_SOURCE = 2048;
+
+/** Decoded picture to plain RGBA pixels at full resolution (longest side capped). */
+function toPixels(bitmap) {
+  const w0 = bitmap.naturalWidth || bitmap.width;
+  const h0 = bitmap.naturalHeight || bitmap.height;
+  if (!(w0 > 0 && h0 > 0)) throw new Error("That picture has no size");
+  const scale = Math.min(1, MAX_SOURCE / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale));
+  const h = Math.max(1, Math.round(h0 * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  if (typeof bitmap.close === "function") bitmap.close();
+  return { width: w, height: h, data };
 }
+
+const LEVEL_LABELS = { line: "Line strength", bw: "Darkness", outline: "Detail" };
 
 function readOptions() {
   const how = el.panelMine.querySelector('input[name="placement"]:checked').value;
   const mode = el.panelMine.querySelector('input[name="mode"]:checked').value;
-  // Outline slider reads as "more detail" to the right, so flip it.
   const raw = Number(el.level.value);
+  const min = Number(el.level.min);
+  const max = Number(el.level.max);
+  // Outline slider reads as "more detail" to the right, so flip it.
   const level = mode === "outline" ? 255 - raw : raw;
-  return { how, mode, level, invert: el.invert.checked };
+  // Line strength 0..100 from the same slider (middle = 50).
+  const strength = ((raw - min) / (max - min)) * 100;
+  return { how, mode, level, strength, bold: el.bold.checked, invert: el.invert.checked };
 }
 
 function rebuildMine() {
   const opts = readOptions();
   show(el.levelRow, opts.mode !== "color");
-  el.levelLabel.textContent = opts.mode === "outline" ? "Detail" : "Darkness";
+  show(el.boldRow, opts.mode === "line");
+  el.levelLabel.textContent = LEVEL_LABELS[opts.mode] || "";
   const src = state.mine.source;
   if (!src) return;
-  const { w, h } = sourceSize(src);
-  const p = placement(w, h, opts.how);
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, W, H);
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, p.dw, p.dh);
-  const region = { x: p.dx, y: p.dy, width: p.dw, height: p.dh };
-  const out = processImage(ctx.getImageData(0, 0, W, H), { ...opts, region });
-  state.mine.image = new ImageData(out.data, W, H);
+  const p = placement(src.width, src.height, opts.how);
+  // The resample is the slow part; redo it only for a new picture or placement.
+  if (!state.mine.down || state.mine.downHow !== opts.how) {
+    state.mine.down = areaDownscale(src, p, W, H);
+    state.mine.downHow = opts.how;
+  }
+  const { image, dark } = state.mine.down;
+  let out;
+  if (opts.mode === "line") {
+    out = lineArtFromDark(dark, W, H, opts);
+    if (opts.invert) out = invert(out);
+  } else {
+    const region = { x: p.dx, y: p.dy, width: p.dw, height: p.dh };
+    out = processImage(image, { ...opts, region });
+  }
+  state.mine.image = new ImageData(new Uint8ClampedArray(out.data), W, H);
   previewChanged();
 }
 
@@ -629,9 +668,10 @@ async function useFile(file) {
   const token = ++state.uploadToken;
   setError(el.uploadError, "");
   try {
-    const source = await decodeImage(file);
+    const source = toPixels(await decodeImage(file));
     if (token !== state.uploadToken) return;
     state.mine.source = source;
+    state.mine.down = null;
     state.mine.name = file.name || "Pasted picture";
     setTab("mine");
     rebuildMine();
@@ -712,7 +752,7 @@ function wire() {
     useFile(item.getAsFile());
   });
   el.panelMine.addEventListener("change", (e) => {
-    if (e.target.matches('input[name="placement"], input[name="mode"], #invert, #level')) rebuildMine();
+    if (e.target.matches('input[name="placement"], input[name="mode"], #invert, #bold, #level')) rebuildMine();
   });
   el.level.addEventListener("input", rebuildMine);
 }

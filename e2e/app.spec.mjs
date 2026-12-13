@@ -210,7 +210,17 @@ test("upload a picture, change style, send with progress", async ({ page }) => {
   await page.getByRole("tab", { name: /My picture/ }).click();
   await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: await makePng(page) });
   await expect(page.locator("#preview-caption")).toHaveText("sunny.png");
-  expect((await previewStats(page)).other).toBeGreaterThan(1000); // colour photo
+  // Line drawing is the default style: pure black and white.
+  await expect(page.locator('input[name="mode"][value="line"]')).toBeChecked();
+  await expect(page.locator("#level-label")).toHaveText("Line strength");
+  await expect(page.locator("#bold-row")).toBeVisible();
+  await expect.poll(async () => (await previewStats(page)).other).toBe(0);
+  expect((await previewStats(page)).dark).toBeGreaterThan(1000); // the dark green square
+
+  await page.locator("label", { hasText: "Color" }).click();
+  await expect(page.locator("#level-row")).toBeHidden();
+  await expect(page.locator("#bold-row")).toBeHidden();
+  await expect.poll(async () => (await previewStats(page)).other).toBeGreaterThan(1000); // colour photo
 
   await page.locator("label", { hasText: "Outline" }).click();
   await expect(page.locator("#level-row")).toBeVisible();
@@ -339,6 +349,71 @@ test("step change in flight: Send waits, label and pixels change together", asyn
   await expect(page.locator("#send-error")).toContainText("render failed");
   await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
   await expect(page.locator("#send-btn")).toBeEnabled();
+});
+
+async function makeLinePng(page) {
+  // A big coloring-page style picture: thin black lines on white.
+  const dataUrl = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1254;
+    c.height = 1254;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 1254, 1254);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(600, 100, 1, 1050); // 1-px vertical line
+    for (let y = 100; y < 1150; y++) ctx.fillRect(y - 50, y, 2, 1); // 2-px diagonal
+    return c.toDataURL("image/png");
+  });
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
+
+test("line drawing keeps thin lines of a big picture; strength and bold change it", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await page.locator("#file-input").setInputFiles({ name: "lines.png", mimeType: "image/png", buffer: await makeLinePng(page) });
+  await expect(page.locator("#preview-caption")).toHaveText("lines.png");
+  await expect.poll(async () => (await previewStats(page)).dark).toBeGreaterThan(0);
+  // Every row the lines cross has two black runs (vertical line + diagonal), apart from where they meet.
+  const rows = await page.evaluate(() => {
+    const d = document.getElementById("preview").getContext("2d").getImageData(0, 0, 160, 128).data;
+    let withTwo = 0;
+    for (let y = 22; y <= 106; y++) {
+      let runs = 0;
+      let inRun = false;
+      for (let x = 0; x < 160; x++) {
+        const black = d[(y * 160 + x) * 4] === 0;
+        if (black && !inRun) runs++;
+        inRun = black;
+      }
+      if (runs >= 2) withTwo++;
+    }
+    return withTwo;
+  });
+  expect(rows).toBeGreaterThan(75);
+  expect((await previewStats(page)).other).toBe(0);
+
+  const thin = (await previewStats(page)).dark;
+  await page.locator("label", { hasText: "Bold lines" }).click();
+  await expect.poll(async () => (await previewStats(page)).dark).toBeGreaterThan(thin * 2);
+  await page.locator("label", { hasText: "Bold lines" }).click();
+  await expect.poll(async () => (await previewStats(page)).dark).toBe(thin);
+
+  await page.locator("#level").fill("10");
+  await expect.poll(async () => (await previewStats(page)).dark).toBeLessThan(thin);
+
+  await page.locator("label", { hasText: "Swap light and dark" }).click();
+  await expect.poll(async () => (await previewStats(page)).dark).toBeGreaterThan(160 * 128 - thin);
+
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#progress-text")).toHaveText(SENT);
+  const same = await page.evaluate(() => {
+    const a = document.getElementById("preview").getContext("2d").getImageData(0, 0, 160, 128).data;
+    const b = window.__lastSentImage.data;
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  });
+  expect(same).toBe(true);
 });
 
 test("switching to My picture during a step render does not send the photo", async ({ page }) => {

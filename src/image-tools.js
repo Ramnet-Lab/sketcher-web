@@ -157,3 +157,160 @@ export function processImage(img, { mode = "color", level = 128, invert: inv = f
   if (inv) out = invert(out);
   return out;
 }
+
+/**
+ * For one axis, which source cells feed which destination cells and how much.
+ * Source span [s0, s0 + slen) lands on destination span [d0, d0 + dlen).
+ * Returns flat arrays (src index, dst index, weight) where weight is the share
+ * of one destination cell covered by that source cell, so a fully covered
+ * destination cell sums to 1. Cells outside the source (0..srcN) contribute nothing.
+ */
+function axisWeights(s0, slen, d0, dlen, srcN, dstN) {
+  const k = slen / dlen; // source cells per destination cell
+  const src = [];
+  const dst = [];
+  const w = [];
+  const x0 = Math.max(0, Math.floor(d0));
+  const x1 = Math.min(dstN, Math.ceil(d0 + dlen));
+  for (let x = x0; x < x1; x++) {
+    const a = Math.max(0, s0 + (Math.max(x, d0) - d0) * k);
+    const b = Math.min(srcN, s0 + (Math.min(x + 1, d0 + dlen) - d0) * k);
+    for (let c = Math.floor(a); c < b; c++) {
+      const overlap = Math.min(b, c + 1) - Math.max(a, c);
+      if (overlap <= 0) continue;
+      src.push(c);
+      dst.push(x);
+      w.push(overlap / k);
+    }
+  }
+  return { src: Int32Array.from(src), dst: Int32Array.from(dst), w: Float64Array.from(w) };
+}
+
+/**
+ * Exact area-weighted (box filter) resample of the source rectangle of
+ * `place` (see placement) into its destination rectangle on a dstW x dstH
+ * canvas. Transparent source pixels count as white paper, and canvas area the
+ * picture does not cover is white.
+ * Returns { image, dark }: image is the averaged RGBA picture; dark[i] is the
+ * share (0..1) of destination pixel i covered by source pixels whose
+ * luminance is below 128 (uncovered area counts as not dark).
+ */
+export function areaDownscale(src, place, dstW = TARGET_WIDTH, dstH = TARGET_HEIGHT) {
+  const { width: sw, height: sh, data: d } = src;
+  const xs = axisWeights(place.sx, place.sw, place.dx, place.dw, sw, dstW);
+  const ys = axisWeights(place.sy, place.sh, place.dy, place.dh, sh, dstH);
+  const n = dstW * dstH;
+  // Accumulators: r, g, b, dark per destination pixel, plus covered area.
+  const acc = new Float64Array(n * 4);
+  const cover = new Float64Array(n);
+  const row = new Float64Array(dstW * 4); // one source row, resampled across
+  const rowCover = new Float64Array(dstW);
+  let yi = 0;
+  while (yi < ys.src.length) {
+    const sy = ys.src[yi];
+    row.fill(0);
+    rowCover.fill(0);
+    const base = sy * sw * 4;
+    for (let j = 0; j < xs.src.length; j++) {
+      const i = base + xs.src[j] * 4;
+      const a = d[i + 3] / 255;
+      const white = 255 * (1 - a);
+      const r = d[i] * a + white;
+      const g = d[i + 1] * a + white;
+      const b = d[i + 2] * a + white;
+      const wt = xs.w[j];
+      const o = xs.dst[j] * 4;
+      row[o] += r * wt;
+      row[o + 1] += g * wt;
+      row[o + 2] += b * wt;
+      if (0.299 * r + 0.587 * g + 0.114 * b < 128) row[o + 3] += wt;
+      rowCover[xs.dst[j]] += wt;
+    }
+    // Add this source row to every destination row it feeds (src is sorted).
+    for (; yi < ys.src.length && ys.src[yi] === sy; yi++) {
+      const wy = ys.w[yi];
+      const p0 = ys.dst[yi] * dstW;
+      for (let x = 0; x < dstW; x++) {
+        const c = rowCover[x];
+        if (c === 0) continue;
+        const o = (p0 + x) * 4;
+        const q = x * 4;
+        acc[o] += row[q] * wy;
+        acc[o + 1] += row[q + 1] * wy;
+        acc[o + 2] += row[q + 2] * wy;
+        acc[o + 3] += row[q + 3] * wy;
+        cover[p0 + x] += c * wy;
+      }
+    }
+  }
+  const data = new Uint8ClampedArray(n * 4);
+  const dark = new Float32Array(n);
+  for (let p = 0; p < n; p++) {
+    const white = 255 * Math.max(0, 1 - cover[p]);
+    const o = p * 4;
+    data[o] = acc[o] + white;
+    data[o + 1] = acc[o + 1] + white;
+    data[o + 2] = acc[o + 2] + white;
+    data[o + 3] = 255;
+    dark[p] = Math.min(1, acc[o + 3]);
+  }
+  return { image: { width: dstW, height: dstH, data }, dark };
+}
+
+/**
+ * Dark-coverage threshold for a line strength (0..100): 0 -> 0.35 (only
+ * solid ink), 50 -> 0.09, 100 -> 0.03 (faint specks too). Log-interpolated.
+ */
+export function lineThreshold(strength = 50) {
+  const s = Math.min(100, Math.max(0, Number(strength) || 0));
+  const lerp = (a, b, t) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * t);
+  return s <= 50 ? lerp(0.35, 0.09, s / 50) : lerp(0.09, 0.03, (s - 50) / 50);
+}
+
+/**
+ * Black-and-white line drawing from a dark-coverage map (see areaDownscale).
+ * A pixel is black when its dark coverage reaches the threshold. A thin line
+ * that straddles two pixels is split between them, so a pixel also turns
+ * black when it and a 4-neighbour together reach the threshold and it holds
+ * the larger share. `bold` thickens black by one pixel (4-neighbour).
+ */
+export function lineArtFromDark(dark, width, height, { strength = 50, bold = false } = {}) {
+  const t = lineThreshold(strength);
+  const n = width * height;
+  let ink = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    const v = dark[p];
+    if (v <= 0) continue;
+    if (v >= t) {
+      ink[p] = 1;
+      continue;
+    }
+    const x = p % width;
+    const y = (p - x) / width;
+    const pair = (q) => {
+      const u = dark[q];
+      return v + u >= t && (v > u || (v === u && q > p));
+    };
+    if ((x > 0 && pair(p - 1)) || (x < width - 1 && pair(p + 1)) ||
+        (y > 0 && pair(p - width)) || (y < height - 1 && pair(p + width))) ink[p] = 1;
+  }
+  if (bold) {
+    const grown = new Uint8Array(n);
+    for (let p = 0; p < n; p++) {
+      if (!ink[p]) continue;
+      const x = p % width;
+      grown[p] = 1;
+      if (x > 0) grown[p - 1] = 1;
+      if (x < width - 1) grown[p + 1] = 1;
+      if (p >= width) grown[p - width] = 1;
+      if (p + width < n) grown[p + width] = 1;
+    }
+    ink = grown;
+  }
+  return fromMask(width, height, (p) => ink[p] === 1);
+}
+
+/** Line drawing straight from a source picture: areaDownscale then lineArtFromDark. */
+export function lineArt(src, place, opts = {}, dstW = TARGET_WIDTH, dstH = TARGET_HEIGHT) {
+  return lineArtFromDark(areaDownscale(src, place, dstW, dstH).dark, dstW, dstH, opts);
+}

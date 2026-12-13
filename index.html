@@ -97,15 +97,21 @@
         <fieldset class="option-group">
           <legend>Style</legend>
           <div class="segmented">
-            <label><input type="radio" name="mode" value="color" checked><span>🎨 Color</span></label>
+            <label><input type="radio" name="mode" value="line" checked><span>🖍️ Line drawing</span></label>
+            <label><input type="radio" name="mode" value="color"><span>🎨 Color</span></label>
             <label><input type="radio" name="mode" value="bw"><span>⚫ Black &amp; white</span></label>
             <label><input type="radio" name="mode" value="outline"><span>✏️ Outline</span></label>
           </div>
         </fieldset>
 
         <label id="level-row" class="slider-row" for="level" hidden>
-          <span id="level-label">Darkness</span>
+          <span id="level-label">Line strength</span>
           <input id="level" type="range" min="10" max="245" value="128">
+        </label>
+
+        <label id="bold-row" class="toggle" for="bold">
+          <input id="bold" type="checkbox">
+          <span>Bold lines</span>
         </label>
 
         <label class="toggle">
