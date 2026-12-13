@@ -3,7 +3,7 @@ import {
   buildCommand, parseNotification, rgbaToRgb565Lines,
 } from "./protocol.js";
 
-const CHUNK_SIZE = 20; // Payload that fits the default ATT MTU.
+const CHUNK_SIZE = 80; // Must match the 0x50 (80-byte packet) value in the Send Image command.
 const CREDIT_TIMEOUT_MS = 2000;
 const DONE_TIMEOUT_MS = 500;
 

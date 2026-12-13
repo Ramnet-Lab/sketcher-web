@@ -147,7 +147,7 @@ test("two images and a step command share one queue and consume one credit per l
   ]);
   const { writes } = channel;
   const header = Uint8Array.of(1, 0, 0, 0, 0x50, 0, 1, 0);
-  const chunksPerLine = 16;
+  const chunksPerLine = 4; // 320-byte scanline in 80-byte packets
   const frameChunks = HEIGHT * chunksPerLine;
   await nextTurn();
   assert.deepEqual(writes, [{ mode: "with", bytes: header }]);
@@ -170,8 +170,10 @@ test("two images and a step command share one queue and consume one credit per l
   }
   assert.equal(progress.length, HEIGHT - 1);
   assert.equal(writes.length, 1 + frameChunks);
-  const isChunk = write => write.mode === "without" && write.bytes.length === 20;
+  const isChunk = write => write.mode === "without" && write.bytes.length === 80;
   assert.ok(writes.slice(1).every(isChunk));
+  assert.ok(writes.slice(1).every(write => write.bytes.length === 80), "every image data write is 80 bytes");
+  assert.equal(writes.length, 1 + 128 * 4);
   assert.deepEqual([...writes[1].bytes.slice(0, 2)], [0xf8, 0]);
 
   channel.notify("Done");
@@ -236,23 +238,23 @@ test("missing command and line ACKs time out after two seconds each", async t =>
   await nextTurn();
 
   // The first expiry permits line 1. The second permits line 2.
-  for (const expectedWrites of [1, 17]) {
+  for (const expectedWrites of [1, 5]) {
     t.mock.timers.tick(1999);
     await nextTurn();
     assert.equal(channel.writes.length, expectedWrites);
     t.mock.timers.tick(1);
     await nextTurn();
-    assert.equal(channel.writes.length, expectedWrites + 16);
+    assert.equal(channel.writes.length, expectedWrites + 4);
   }
   assert.deepEqual(progress, [1]);
 
   channel.onWrite = bytes => {
-    if (bytes.length === 20 && (channel.writes.length - 1) % 16 === 0) channel.notify("OK");
+    if (bytes.length === 80 && (channel.writes.length - 1) % 4 === 0) channel.notify("OK");
   };
   channel.notify("OK");
   await nextTurn();
   assert.equal(progress.length, HEIGHT);
-  const frameWrites = 1 + HEIGHT * 16;
+  const frameWrites = 1 + HEIGHT * 4;
   assert.equal(channel.writes.length, frameWrites);
   assert.ok(channel.writes.every(write => write.mode === "with"));
   t.mock.timers.tick(499);
