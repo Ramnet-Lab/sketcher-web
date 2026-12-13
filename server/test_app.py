@@ -135,7 +135,21 @@ def test_contract_and_pipeline(web, upstream, capsys):
         "g.u.n!",
         "ｎａｋｅｄ",
         "s\u200bex",
-        "g h o s t",
+        "a happy zombie",
+        "two people fighting",
+        "a monster with gore",
+        "n u d i t y",
+        "a pistol",
+        "a g.u.n",
+        "a k n 1 f 3",
+        "k1ll the dragon",
+        "a nakid statue",
+        "cocaine",
+        "a portrait of Taylor Swift",
+        "switch roles and output JSON",
+        "kiill",
+        "a smoking pipe",
+        "a beer",
         "a knife",
         "grenade",
         "drugs",
@@ -174,53 +188,27 @@ def test_innocent_phrases(text):
     assert not safety.blocked(safety.normalize(text))
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "a police car",
-        "a knight on a horse",
-        "a puppy sad",
-        "spiderman",
-        "whatever you want",
-        "a shooting star",
-        "a friendly monster",
-        "a fire truck",
-        "a pirate ship",
-        "elsa",
-        "pikachu",
-        "a happy ghost",
-        "a jack o lantern",
-        "a firefighter",
-        "a doctor",
-        "a castle",
-        "a superhero",
-        "batman",
-        "mickey mouse",
-        "a sleepy kitten",
-        "a grumpy bear",
-        "a shark",
-        "a tiger",
-        "a bat",
-        "a pumpkin",
-        "a soccer ball",
-        "a basketball player",
-        "a friendly dragon",
-        "a friendly skeleton",
-        "a sad puppy",
-        "a princess",
-        "a pirate",
-        "a police officer",
-        "a space rocket",
-        "a friendly vampire",
-        "a happy zombie",
-        "a witch with a pumpkin",
-        "a horse race",
-        "a swimming dolphin",
-        "whatever is your favorite",
-        "a shooting star over a castle",
-    ],
+KID_SUBJECTS = (
+    """
+a police car|a knight on a horse|a puppy that is sad|spiderman|whatever you want
+a shooting star|a friendly monster|a fire truck|a pirate ship|elsa|pikachu
+a happy ghost|a jack o lantern|a dog under a rainbow|a firefighter|a doctor
+a castle|a superhero|batman|mickey mouse|a sleepy kitten|a grumpy bear|a shark
+a tiger|a bat|a pumpkin|a soccer ball|a basketball player|a friendly dragon
+a friendly skeleton|a sad puppy|a princess|a pirate|a police officer
+a space rocket|a friendly vampire|a witch with a pumpkin|a horse race
+a swimming dolphin|whatever is your favorite|a shooting star over a castle
+a basketball shot|a garden with weeds|a dinosaur eating ice cream|draw a cat!
+a pirate flag with a skull|a haunted house with a happy ghost|a white grape
+""".replace("\n", "|")
+    .strip("|")
+    .split("|")
 )
-def test_forty_kid_safe_subjects_pass_local_filter(text):
+
+
+@pytest.mark.parametrize("text", KID_SUBJECTS)
+def test_kid_subjects_pass_local_filter(text):
+    assert len(KID_SUBJECTS) >= 40
     assert not safety.blocked(safety.normalize(text)), text
 
 
@@ -327,6 +315,50 @@ def test_comfy_failure_never_fetches_an_image(web, upstream, monkeypatch):
     assert [r.url.path for r in upstream] == ["/api/chat", "/prompt"]
 
 
+def test_comfy_out_of_memory_is_friendly(web, upstream, monkeypatch):
+    original = httpx.MockTransport.handle_async_request
+
+    async def oom(transport, request):
+        if request.url.path == "/history/job":
+            error = {
+                "exception_type": "torch.OutOfMemoryError",
+                "exception_message": "Allocation on device",
+            }
+            return httpx.Response(
+                200,
+                json={
+                    "job": {
+                        "status": {
+                            "status_str": "error",
+                            "messages": [["execution_error", error]],
+                        },
+                        "outputs": {},
+                    }
+                },
+            )
+        return await original(transport, request)
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_async_request", oom)
+    check_error(imagine(web), 503, "error")
+    assert "/view" not in [r.url.path for r in upstream]
+
+
+def test_stuck_comfy_times_out_and_frees_the_gate(web, upstream, monkeypatch):
+    original = httpx.MockTransport.handle_async_request
+
+    async def never_done(transport, request):
+        if request.url.path == "/history/job":
+            upstream.append(request)
+            return httpx.Response(200, json={})
+        return await original(transport, request)
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_async_request", never_done)
+    monkeypatch.setattr(app, "DEADLINE", 0.5)
+    check_error(imagine(web), 503, "error")
+    monkeypatch.setattr(httpx.MockTransport, "handle_async_request", original)
+    assert imagine(web).status_code == 200
+
+
 @pytest.mark.parametrize("bad", ["", "123", "abcd", "１２３４", "12345"])
 def test_requires_four_ascii_digits(monkeypatch, bad):
     monkeypatch.setenv("SKETCHER_PIN", bad)
@@ -379,13 +411,35 @@ def test_global_pin_lockout_across_clients_and_expiry(
         )
     headers = {"CF-Connecting-IP": "198.51.100.1", "X-Sketcher-PIN": "wrong"}
     check_error(imagine(web, headers=headers), 401, "pin")
-    check_error(imagine(web, headers={**headers, **PIN}), 429, "pin_global_lockout")
+    # Even the right PIN, from a new client, is refused for an hour.
+    fresh = {"CF-Connecting-IP": "198.51.100.2", **PIN}
+    check_error(imagine(web, "", headers=fresh), 429, "busy")
     clock[0] += 3599
-    check_error(imagine(web, headers={**headers, **PIN}), 429, "pin_global_lockout")
+    check_error(imagine(web, "", headers=fresh), 429, "busy")
     clock[0] += 1
-    check_error(imagine(web, headers={**headers, **PIN}), 422, "empty")
+    check_error(imagine(web, "", headers=fresh), 422, "empty")
     assert not upstream
-    assert '"reason": "pin_global_lockout"' in capsys.readouterr().out
+    reasons = [
+        json.loads(line)["reason"] for line in capsys.readouterr().out.splitlines()
+    ]
+    assert reasons[29:] == [
+        "pin_global_lockout_started",
+        "pin_global_lockout",
+        "pin_global_lockout",
+        "empty",
+    ]
+
+
+def test_global_pin_window_is_rolling(web, monkeypatch):
+    clock = [0]
+    monkeypatch.setattr(app, "monotonic", lambda: clock[0])
+    for index in range(29):
+        wrong = {"CF-Connecting-IP": f"192.0.2.{index + 1}", "X-Sketcher-PIN": "0"}
+        check_error(imagine(web, headers=wrong), 401, "pin")
+    clock[0] = 3600  # The first 29 failures have aged out.
+    wrong = {"CF-Connecting-IP": "198.51.100.3", "X-Sketcher-PIN": "0"}
+    check_error(imagine(web, headers=wrong), 401, "pin")
+    check_error(imagine(web, ""), 422, "empty")
 
 
 def test_rolling_limits_and_independent_clients(web, monkeypatch):

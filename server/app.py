@@ -20,15 +20,16 @@ import safety
 
 ERRORS = {
     "pin": (401, "Please ask a grown-up for the picture PIN."),
-    "pin_global_lockout": (
-        429,
-        "Please wait a little before trying the picture PIN again.",
-    ),
     "empty": (422, "Tell me what you'd like to draw!"),
     "unsafe": (422, "Let's draw something else! How about a friendly dragon?"),
     "busy": (429, "Let's take a little break and try again soon."),
     "error": (503, "My crayons are taking a nap. Please try again soon!"),
 }
+
+
+# Seconds for one whole picture, so a stuck Ollama or ComfyUI (for example
+# after running out of GPU memory) ends in the friendly "error" reply.
+DEADLINE = 105
 
 
 class Limits:
@@ -58,23 +59,24 @@ class Limits:
 
 
 class GlobalPinLimit:
+    """After 30 wrong PINs in an hour from any clients, refuse every PIN for an hour."""
+
     def __init__(self):
         self.failures = deque()
         self.locked_until = 0
 
-    def check(self, now: float, valid: bool) -> str | None:
-        if now < self.locked_until:
-            return "pin_global_lockout"
+    def locked(self, now: float) -> bool:
+        return now < self.locked_until
+
+    def failed(self, now: float) -> bool:
         while self.failures and self.failures[0] <= now - 3600:
             self.failures.popleft()
-        if valid:
-            self.failures.clear()
-            return None
         self.failures.append(now)
-        if len(self.failures) >= 30:
-            self.locked_until = now + 3600
-            self.failures.clear()
-        return None
+        if len(self.failures) < 30:
+            return False
+        self.locked_until = now + 3600
+        self.failures.clear()
+        return True
 
 
 def client_ip(request: Request) -> str:
@@ -90,7 +92,7 @@ def client_ip(request: Request) -> str:
     return request.client.host
 
 
-def reply(address, reason, **data):
+def reply(address, reason, log=None, **data):
     ok = reason not in ERRORS
     print(
         json.dumps(
@@ -98,7 +100,7 @@ def reply(address, reason, **data):
                 "time": datetime.now(UTC).isoformat(),
                 "client": address,
                 "result": "accepted" if ok else "refused",
-                "reason": reason,
+                "reason": log or reason,
             }
         ),
         flush=True,
@@ -130,15 +132,11 @@ def create_app():
         start = monotonic()
         address = client_ip(request)
         supplied = request.headers.get("x-sketcher-pin", "").encode()
-        global_result = global_pin_limit.check(
-            start, hmac.compare_digest(supplied, expected)
-        )
-        if global_result:
-            if global_result == "pin_global_lockout":
-                return reply(address, global_result)
-        if global_result == "pin_global_lockout":
-            return reply(address, "pin_global_lockout")
+        if global_pin_limit.locked(start):
+            return reply(address, "busy", log="pin_global_lockout")
         denied = limits(address).check(supplied, expected, start)
+        if denied == "pin" and global_pin_limit.failed(start):
+            return reply(address, "pin", log="pin_global_lockout_started")
         if denied:
             return reply(address, denied)
         if (
@@ -165,7 +163,7 @@ def create_app():
         async with gate:
             try:
                 async with (
-                    asyncio.timeout(105),
+                    asyncio.timeout(DEADLINE),
                     httpx.AsyncClient(
                         timeout=httpx.Timeout(45, connect=3), trust_env=False
                     ) as client,

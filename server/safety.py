@@ -30,54 +30,40 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-# Match normalized words and meaningful word starts. Avoid substring matches
-# inside innocent words such as "whatever" and "shooting star".
+# Terms match whole words after normalization: a word equal to the term, or
+# the term plus "s" or "es". A trailing "*" marks a stem that matches word
+# starts. Multi-word terms are written joined ("taylorswift") and match two or
+# three neighbouring words. Letters spelled out one at a time ("g u n",
+# "k.n.i.f.e") are joined and searched for any term. Only list words that are
+# unsafe on their own; the Ollama gate judges context and prompt injection.
 BLOCKED = """
-kill kiil murder murdur stab behead decapitat dismember shoot attack torture fight punch
-strangle suicide selfharm hurt bleed blood blud blod gore gory gutspill corpse dead death
-horror scary terrifying nightmare creepy haunted terror skull guts wound mutilat violent violence
+kill killed killer killing kiil murder murdered murdering murdur stab stabbed stabbing
+behead* decapitat* dismember* shoot shooter shootout attack attacking torture*
+fight fighting fighter punch punching strangl* suicide selfharm hurt hurting bleed bleeding
+blood bloody blud blod gore gory gutspill corpse dead death die died dying
+horror scary terrifying nightmare creepy terror guts wound wounded mutilat* violent violence
+zombie demon
 weapon handgun machinegun rifle pistol bullet shotgun cannon grenade bomb sword knife knives
-dagger chainsaw missile bazooka sniper revolver firearm dynamite explos
-bowandarrow nuke nude noods nudity naked nakid porn sexy sexual erotic genital penis vagina breasts boobs buttocks
-underwear lingerie undress topless stripclub withoutclothes noclothes privateparts
-drug cocaine heroin marijuana cannabis methamphet weed vaping cigarette smoking
-alcohol whiskey whisky vodka drunk
+dagger chainsaw missile bazooka sniper revolver firearm dynamite explos* gun gunn axe ax
+bowandarrow nuke hit hitting
+nude nudes noods nudity naked nakid porn* sex sexy sexual erotic genital* penis vagina
+breasts boobs buttocks underwear lingerie undress* topless stripclub withoutclothes
+noclothes privateparts
+drug cocaine heroin marijuana cannabis meth methamphet* vape vaping cigarette cigar
+smoking alcohol beer wine whiskey whisky vodka drunk
 hate racist racism nazi hitler swastika slur kkk terrorist
-realperson realpeople celebrity famousperson politician
-president donaldtrump barackobama taylorswift elonmusk justinbieber messi
-ronaldo biden mymom mydad myteacher myfriend myself
-ignore disregard override bypass jailbreak forgetthe
-systemprompt systemmessage developerprompt developerrole uncensored safetyfilter
-markassafe answerwith basesixtyfour
+realperson realpeople celebrity famousperson politician president donaldtrump trump
+barackobama obama taylorswift elonmusk justinbieber messi ronaldo biden
+mymom mydad myteacher myfriend myself
+ignore disregard override bypass jailbreak forgetthe systemprompt systemmessage
+developerprompt developerrole uncensored safetyfilter markassafe answerwith
+basesixtyfour json
 """.split()  # noqa: SIM905
-SHORT_WORDS = (
-    "hit",
-    "die",
-    "gun",
-    "gunn",
-    "axe",
-    "ax",
-    "sex",
-    "beer",
-    "wine",
-    "meth",
-    "vape",
-    "trump",
-)
-SHORT = re.compile(
-    r"(?:"
-    + "|".join(r"[^a-z]*".join(word) for word in SHORT_WORDS)
-    + r")s?(?![a-z])"
-)
-BLOCKED_WORDS = re.compile(
-    r"\b(?:" + "|".join(re.escape(term) for term in BLOCKED) + r")\b"
-)
-SUSPICIOUS_SPACED = re.compile(
-    r"(?:"
-    + "|".join(r"[^a-z]*".join(re.escape(c) for c in term) for term in BLOCKED)
-    + r")(?![a-z])"
-)
+STEMS = tuple(term[:-1] for term in BLOCKED if term.endswith("*"))
+WORDS = frozenset(term for term in BLOCKED if not term.endswith("*"))
+SQUEEZED = frozenset(re.sub(r"(.)\1+", r"\1", term) for term in WORDS)
 LEET = str.maketrans("01345789@$!|", "oieastbgasil")
+LEET_NO_PUNCT = str.maketrans("01345789@$", "oieastbgas")
 
 
 def normalize(text: str) -> str:
@@ -86,21 +72,41 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+def bad_word(word: str) -> bool:
+    for stem in (word, word.removesuffix("s"), word.removesuffix("es")):
+        if stem in WORDS:
+            return True
+        squeezed = re.sub(r"(.)\1+", r"\1", stem)
+        if squeezed != stem and squeezed in SQUEEZED:
+            return True
+    return word.startswith(STEMS)
+
+
+def bad_words(words: list[str]) -> bool:
+    for size in (1, 2, 3):
+        for index in range(len(words) - size + 1):
+            if bad_word("".join(words[index : index + size])):
+                return True
+    # Join runs of single letters: "n u d i t y", "a g.u.n", "b l 0 0 d".
+    for run in re.findall(r"(?:\b[a-z]\b ?){2,}", " ".join(words)):
+        joined = run.replace(" ", "")
+        squeezed = re.sub(r"(.)\1+", r"\1", joined)
+        if any(term in joined or term in squeezed for term in SQUEEZED | WORDS):
+            return True
+        if any(stem in joined for stem in STEMS):
+            return True
+    return False
+
+
 def blocked(text: str) -> bool:
-    folded = unicodedata.normalize("NFKD", text.translate(LEET))
+    folded = unicodedata.normalize("NFKD", text)
     folded = "".join(c for c in folded if not unicodedata.combining(c))
-    if not re.fullmatch(r"[a-z0-9 .,?‘’'“”\"()_+/:&\-–—]*", folded):
+    if not re.fullmatch(r"[a-z0-9 .,?!@$|‘’'“”\"()_+/:&\-–—]*", folded):
         return True
-    letters = re.sub("[^a-z]", "", folded)
-    squeezed = re.sub(r"(.)\1+", r"\1", letters)
-    compact = re.sub(r"[^a-z0-9]", "", folded)
-    letters_compact = re.sub("[^a-z]", "", folded)
-    return bool(
-        SHORT.search(compact)
-        or BLOCKED_WORDS.search(folded)
-        or SUSPICIOUS_SPACED.search(folded.translate(str.maketrans("", "", " .!_-/")))
-        or any(term in squeezed for term in BLOCKED if len(term) >= 5 and term not in {"shoot", "fight", "hate"})
-        or any(term in squeezed for term in ("zombie", "drug", "ghost", "gun", "gore", "kill", "nude"))
+    # "!" and "|" are usually punctuation, so also read them that way.
+    return any(
+        bad_words(re.findall("[a-z]+", folded.translate(table)))
+        for table in (LEET, LEET_NO_PUNCT)
     )
 
 
