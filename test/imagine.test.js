@@ -212,3 +212,15 @@ test("requestTranscript posts the raw recording with its type and the PIN", asyn
   const offline = await requestTranscript(blob, "", { fetchFn: async () => { throw new TypeError("x"); } });
   assert.equal(offline.reason, "network");
 });
+
+test("requestTranscript sends a parameterised recording type as its plain MIME type", async () => {
+  let headers;
+  const blob = new Blob([new Uint8Array([1])], { type: "audio/webm;codecs=opus" });
+  await requestTranscript(blob, "1", {
+    fetchFn: async (_u, init) => {
+      headers = init.headers;
+      return { status: 200, json: async () => ({ ok: true, text: "x" }) };
+    },
+  });
+  assert.equal(headers["Content-Type"], "audio/webm");
+});

@@ -127,17 +127,23 @@ async function api(
 ) {
   const seen = [];
   const heard = [];
+  const makeGate = () => {
+    const g = { hold: false, waiting: [] };
+    g.release = () => {
+      g.hold = false;
+      g.waiting.splice(0).forEach((f) => f());
+    };
+    return g;
+  };
+  const gate = makeGate();
+  const listenGate = makeGate();
   await page.route("**/api/listen", async (route) => {
     const req = route.request();
     heard.push({ pin: req.headers()["x-sketcher-pin"] ?? null, type: req.headers()["content-type"], bytes: req.postDataBuffer()?.length || 0 });
     const [status, body] = listen[Math.min(heard.length - 1, listen.length - 1)];
+    if (listenGate.hold) await new Promise((r) => listenGate.waiting.push(r));
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   });
-  const gate = { hold: false, waiting: [] };
-  gate.release = () => {
-    gate.hold = false;
-    gate.waiting.splice(0).forEach((f) => f());
-  };
   let image = null;
   await page.route("**/api/health", (route) =>
     health[0] === 0 ? route.abort() : route.fulfill({ status: health[0], contentType: "application/json", body: JSON.stringify(health[1]) }),
@@ -151,7 +157,7 @@ async function api(
     const out = body === "DRAWING" ? { ok: true, image, title: "a happy dinosaur", ms: 4200 } : body;
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(out) });
   });
-  return { seen, heard, gate, setHealth: (h) => (health = h) };
+  return { seen, heard, gate, listenGate, setHealth: (h) => (health = h) };
 }
 
 async function open(page, { pin = null, speech = true, touch = false, recorder = false, micDenied = false } = {}) {
@@ -395,8 +401,14 @@ test("microphone denied: falls back to keyboard dictation and doesn't ask again 
   const { heard } = await api(page);
   await open(page, { pin: "1234", recorder: true, micDenied: true, speech: false, touch: true });
   await page.getByRole("button", { name: "🎤 Tell me!" }).click();
-  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  // The refusal arrives after an await, where iOS can't open the keyboard: ask for another tap.
+  await expect(page.locator("#im-oops-text")).toHaveText("Tap 🎤 again to use the keyboard!");
+  await expect(page.locator("#im-dictate-hint")).toBeHidden();
   await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-text")).toBeFocused();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  await expect(page.locator("#im-oops")).toBeHidden();
   await page.getByRole("button", { name: "a cat" }).click();
   await page.getByRole("button", { name: "🎤 Tell me!" }).click();
   await expect(page.locator("#im-dictate-hint")).toBeVisible();
@@ -408,7 +420,84 @@ test("microphone denied with browser speech recognition: uses recognition instea
   await api(page);
   await open(page, { pin: "1234", recorder: true, micDenied: true });
   await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-oops-text")).toHaveText("Tap 🎤 again and tell me!");
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
   await expect(page.locator("#im-text")).toHaveValue("a big dragon");
+});
+
+test("a second tap while the recording is stopping does not start another one", async ({ page }) => {
+  const { heard } = await api(page);
+  await open(page, { pin: "1234", recorder: true });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeVisible();
+  await page.waitForTimeout(500);
+  // Two taps in the same instant: stop, then a tap before onstop has delivered the recording.
+  await page.evaluate(() => {
+    const mic = document.getElementById("im-mic");
+    mic.click();
+    mic.click();
+  });
+  await expect(page.locator("#im-text")).toHaveValue("a dinosaur eating ice cream");
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__gum)).toBe(1);
+  expect(heard).toHaveLength(1);
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeHidden();
+});
+
+test("a recording that stops by itself (microphone taken away) is still sent, and 🎤 resets", async ({ page }) => {
+  const { heard } = await api(page);
+  await open(page, { pin: "1234", recorder: true });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeVisible();
+  await page.waitForTimeout(500);
+  // Like a phone call or Siri taking the microphone: the track ends and the recorder stops.
+  await page.evaluate(() => window.__streams.forEach((s) => s.getTracks().forEach((t) => t.stop())));
+  await expect(page.locator("#im-text")).toHaveValue("a dinosaur eating ice cream");
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeHidden();
+  expect(heard).toHaveLength(1);
+  // And 🎤 works again.
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeVisible();
+});
+
+for (const [what, act, expected] of [
+  ["tapping an idea", (page) => page.getByRole("button", { name: "a cat" }).click(), "a cat"],
+  ["typing", (page) => page.locator("#im-text").pressSequentially("a red car"), "a red car"],
+]) {
+  test(`${what} while the words are on their way keeps the new idea (late transcript dropped)`, async ({ page }) => {
+    const { heard, listenGate: gate } = await api(page);
+    await open(page, { pin: "1234", recorder: true });
+    gate.hold = true;
+    await record(page);
+    await expect(page.locator("#im-mic")).toHaveText("🤔 Listening… thinking…");
+    await expect.poll(() => heard.length).toBe(1);
+    await act(page);
+    await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+    gate.release();
+    await page.waitForTimeout(500);
+    await expect(page.locator("#im-text")).toHaveValue(expected);
+    await expect(page.locator("#im-heard")).toBeHidden();
+    expect(await spoken(page)).not.toContain("You said: a dinosaur eating ice cream");
+  });
+}
+
+test("Make it! while the words are on their way uses what is in the box", async ({ page }) => {
+  const { seen, listenGate: gate } = await api(page, { listen: [[200, { ok: true, text: "a dinosaur eating ice cream" }]] });
+  await open(page, { pin: "1234", recorder: true });
+  await page.getByRole("button", { name: "a rocket" }).click();
+  gate.hold = true;
+  await record(page);
+  await expect(page.locator("#im-mic")).toHaveText("🤔 Listening… thinking…");
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#im-result")).toBeVisible();
+  gate.release();
+  expect(seen[0].body).toEqual({ text: "a rocket" });
+  await page.getByRole("button", { name: "🔁 Make another" }).click();
+  await page.waitForTimeout(300);
+  await expect(page.locator("#im-text")).toHaveValue("");
+  await expect(page.locator("#im-heard")).toBeHidden();
 });
 
 test("leaving the tab while recording cancels it and stops the microphone", async ({ page }) => {
@@ -537,9 +626,12 @@ test("a tablet browser that refuses the microphone falls back to keyboard dictat
     };
   });
   await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-oops-text")).toHaveText("Tap 🎤 again to use the keyboard!");
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-text")).toBeFocused();
   await expect(page.locator("#im-dictate-hint")).toBeVisible();
   await expect(page.locator("#im-oops")).toBeHidden();
-  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
 });
 
 test("kid controls are at least 64px tall", async ({ page }) => {

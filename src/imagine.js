@@ -35,7 +35,13 @@ export const FALLBACK = Object.freeze({
   network: "I can't reach the picture maker right now. Try again soon!",
 });
 
-export const EMOJI = Object.freeze({ pin: "🔑", unsafe: "🙂", empty: "🤔", busy: "🐢", error: "🙈", network: "😴" });
+export const EMOJI = Object.freeze({ pin: "🔑", unsafe: "🙂", empty: "🤔", busy: "🐢", error: "🙈", network: "😴", again: "👆" });
+
+/** Shown when listening has to switch to another way after an await (the new way needs a fresh tap). */
+export const TAP_AGAIN = Object.freeze({
+  keyboard: "Tap 🎤 again to use the keyboard!",
+  recognition: "Tap 🎤 again and tell me!",
+});
 
 /**
  * How 🎤 Tell me! listens: "recognition" where the browser has SpeechRecognition,
@@ -320,7 +326,7 @@ export function initImagine(hooks) {
   };
 
   // pin: the PIN typed this visit (localStorage may be blocked, so it is kept here too).
-  const st = { health: null, view: "ask", selected: [], working: false, showing: false, listening: null, recording: null, transcribing: false, recorderBroken: false, pin: "", pinEntry: "", pinResolve: null };
+  const st = { health: null, view: "ask", selected: [], working: false, showing: false, listening: null, recording: null, stopping: null, transcribing: false, recorderBroken: false, listenId: 0, pin: "", pinEntry: "", pinResolve: null };
   const currentPin = () => st.pin || readStore(PIN_KEY) || "";
 
   function setView(view) {
@@ -425,16 +431,25 @@ export function initImagine(hooks) {
   function renderMic() {
     const hearing = Boolean(st.listening || st.recording);
     el.mic.classList.toggle("is-listening", hearing);
-    el.mic.classList.toggle("is-thinking", st.transcribing);
+    const thinking = st.transcribing || Boolean(st.stopping);
+    el.mic.classList.toggle("is-thinking", thinking);
     el.mic.setAttribute("aria-pressed", String(hearing));
-    el.mic.disabled = st.transcribing;
-    el.micLabel.textContent = st.transcribing ? "🤔 Listening… thinking…" : hearing ? "👂 I'm listening…" : "🎤 Tell me!";
+    el.mic.disabled = thinking;
+    el.micLabel.textContent = thinking ? "🤔 Listening… thinking…" : hearing ? "👂 I'm listening…" : "🎤 Tell me!";
     el.done.hidden = !st.recording;
   }
 
   /** Cancel listening; whatever that session still reports is ignored. */
   function stopListening() {
     cancelRecording();
+    // A recording on its way to words is dropped: its answer would overwrite newer input.
+    st.listenId++;
+    if (st.stopping) st.stopping.cancelled = true;
+    if (st.stopping || st.transcribing) {
+      st.stopping = null;
+      st.transcribing = false;
+      renderMic();
+    }
     const rec = st.listening;
     if (!rec) return;
     st.listening = null;
@@ -461,9 +476,14 @@ export function initImagine(hooks) {
     if (!rec) return;
     rec.cancelled = cancel;
     st.recording = null;
+    if (rec.recorder && rec.recorder.state !== "inactive") {
+      // Until onstop delivers the recording, taps on 🎤 are ignored.
+      if (!cancel) st.stopping = rec;
+      rec.recorder.stop();
+    } else {
+      releaseRecording(rec);
+    }
     renderMic();
-    if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
-    else releaseRecording(rec);
   }
 
   function cancelRecording() {
@@ -473,11 +493,8 @@ export function initImagine(hooks) {
   /** Stop by itself after a short quiet spell (where the browser lets us measure it). */
   function watchSilence(rec) {
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      rec.ctx = ctx;
-      ctx.resume?.().catch(() => {});
+      const ctx = rec.ctx;
+      if (!ctx) return;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
       ctx.createMediaStreamSource(rec.stream).connect(analyser);
@@ -492,10 +509,23 @@ export function initImagine(hooks) {
     }
   }
 
-  /** The recorder can't be used: remember that for this visit and listen the next way instead. */
+  /** Which way the next tap on 🎤 will listen. */
+  function nextMode() {
+    return listenMode(window, {
+      awake: Boolean(st.health?.awake),
+      recorderBroken: st.recorderBroken,
+      recognitionBroken: st.keyboard,
+    });
+  }
+
+  /**
+   * The recorder can't be used: remember that for this visit. This runs after
+   * an await, where iOS won't open the keyboard or start listening, so the
+   * next way starts on the next tap.
+   */
   function recorderFailed() {
     st.recorderBroken = true;
-    startListening();
+    oops("again", TAP_AGAIN[nextMode()] || TAP_AGAIN.keyboard);
   }
 
   async function startRecording() {
@@ -503,12 +533,23 @@ export function initImagine(hooks) {
     showDictateHint(false);
     showHeard(null);
     const rec = { chunks: [], cancelled: false };
+    // The AudioContext for stop-on-silence is made inside the tap: WebKit keeps one made later suspended.
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        rec.ctx = new Ctx();
+        rec.ctx.resume?.().catch(() => {});
+      }
+    } catch {
+      rec.ctx = null;
+    }
     st.recording = rec;
     renderMic();
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
+      releaseRecording(rec);
       if (st.recording === rec) {
         st.recording = null;
         renderMic();
@@ -529,6 +570,10 @@ export function initImagine(hooks) {
       };
       rec.recorder.onstop = () => {
         releaseRecording(rec);
+        // It can stop by itself (microphone taken by a call or Siri): never leave 🎤 stuck on "listening".
+        if (st.recording === rec) st.recording = null;
+        if (st.stopping === rec) st.stopping = null;
+        renderMic();
         if (rec.cancelled) return;
         const type = rec.recorder.mimeType || rec.chunks[0]?.type || "";
         transcribe(new Blob(rec.chunks, { type }));
@@ -550,6 +595,9 @@ export function initImagine(hooks) {
       oops("empty", HEARD_NOTHING);
       return;
     }
+    // An idea tap, typing, Make it! or leaving the tab meanwhile makes this answer stale.
+    const id = ++st.listenId;
+    const stale = () => id !== st.listenId;
     st.transcribing = true;
     renderMic();
     const done = () => {
@@ -559,19 +607,23 @@ export function initImagine(hooks) {
     let pin = currentPin();
     if (st.health?.pinRequired && !pin) {
       pin = await askPin();
+      if (stale()) return;
       if (!pin) return done();
     }
     let res = await requestTranscript(blob, pin);
+    if (stale()) return;
     while (!res.ok && res.reason === "pin") {
       st.pin = "";
       writeStore(PIN_KEY, null);
       pin = await askPin({ wrong: true });
+      if (stale()) return;
       if (!pin) {
         done();
         oops("pin", res.message);
         return;
       }
       res = await requestTranscript(blob, pin);
+      if (stale()) return;
     }
     done();
     if (!res.ok) {
@@ -589,11 +641,7 @@ export function initImagine(hooks) {
 
   /** Listen the best way this browser allows. Must run inside the tap. */
   function startListening() {
-    const mode = listenMode(window, {
-      awake: Boolean(st.health?.awake),
-      recorderBroken: st.recorderBroken,
-      recognitionBroken: st.keyboard,
-    });
+    const mode = nextMode();
     if (mode === "recorder") startRecording();
     else if (mode === "recognition") startRecognition();
     else useKeyboardDictation();
@@ -608,7 +656,7 @@ export function initImagine(hooks) {
       st.listening.stop();
       return;
     }
-    if (st.transcribing) return;
+    if (st.transcribing || st.stopping) return;
     startListening();
   });
 
@@ -641,9 +689,11 @@ export function initImagine(hooks) {
     rec.onerror = (e) => {
       if (st.listening !== rec) return;
       if ((e.error === "not-allowed" || e.error === "service-not-allowed") && hasOnScreenKeyboard(navigator)) {
-        // A tablet browser that won't listen: use the keyboard's dictation from now on.
+        // A tablet browser that won't listen: use the keyboard's dictation from now on,
+        // starting with the next tap (only a tap can open the keyboard).
+        st.keyboard = true;
         stopListening();
-        useKeyboardDictation();
+        oops("again", TAP_AGAIN.keyboard);
       } else if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         oops("error", "I can't hear you. Ask a grown-up to let me use the microphone.");
       } else if (e.error === "no-speech") {
