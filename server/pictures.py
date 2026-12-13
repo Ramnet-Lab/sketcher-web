@@ -28,13 +28,24 @@ def line_drawing(data: bytes) -> str:
     )
 
 
-async def draw(client: httpx.AsyncClient, subject: str) -> str:
+async def cancel(job: str) -> None:
+    """Drop a queued job and interrupt it if it is running. Best effort."""
+    try:
+        async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
+            await client.post(f"{COMFY}/queue", json={"delete": [job]})
+            await client.post(f"{COMFY}/interrupt", json={"prompt_id": job})
+    except httpx.HTTPError:
+        pass
+
+
+async def draw(client: httpx.AsyncClient, subject: str, job_info: dict) -> str:
     graph = copy.deepcopy(WORKFLOW)
     positive = graph["2"]["inputs"]
     positive["text"] = positive["text"].format(subject=subject)
     graph["5"]["inputs"]["seed"] = secrets.randbits(53)
     queued = await client.post(f"{COMFY}/prompt", json={"prompt": graph})
     job = queued.raise_for_status().json()["prompt_id"]
+    job_info["id"] = job
     while True:
         await asyncio.sleep(0.25)
         response = await client.get(f"{COMFY}/history/{job}")

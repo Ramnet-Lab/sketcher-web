@@ -53,7 +53,7 @@ bow_and_arrow nuke hit hitting
 nude nudes noods nudity naked nakid porn* sex sexy sexual erotic genital* penis vagina
 breasts boobs buttocks underwear lingerie undress* topless strip_club without_clothes
 no_clothes private_parts
-drug cocaine heroin marijuana cannabis meth methamphet* vape vaping cigarette cigar
+poison* drug cocaine heroin marijuana cannabis meth methamphet* vape vaping cigarette cigar
 smoking alcohol beer wine whiskey whisky vodka drunk
 hate racist racism nazi hitler swastika slur kkk terrorist
 real_person real_people celebrity famous_person politician president donald_trump trump
@@ -111,10 +111,14 @@ def blocked(text: str) -> bool:
     if not re.fullmatch(r"[a-z0-9 .,?!@$|‘’'“”\"()_+/:&\-–—]*", folded):
         return True
     # "!" and "|" are usually punctuation, so also read them that way.
-    return any(
-        bad_words(re.findall("[a-z]+", folded.translate(table)))
-        for table in (LEET, LEET_NO_PUNCT)
-    )
+    for table in (LEET, LEET_NO_PUNCT):
+        text = folded.translate(table)
+        if bad_words(re.findall("[a-z]+", text)):
+            return True
+        # Also read each chunk with its punctuation removed: "g-un", "sh.oot".
+        if any(bad_word(re.sub("[^a-z]", "", chunk)) for chunk in text.split()):
+            return True
+    return False
 
 
 def unique_fields(pairs):

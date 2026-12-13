@@ -5,8 +5,7 @@ import os
 import re
 from collections import deque
 from datetime import UTC, datetime
-from functools import lru_cache
-from ipaddress import ip_address
+from ipaddress import ip_address, ip_network
 from time import monotonic
 
 import httpx
@@ -32,9 +31,16 @@ ERRORS = {
 DEADLINE = 105
 
 
+# Per-client state is dropped after a day idle, which outlasts every window.
+IDLE = 86400
+MAX_CLIENTS = 10000
+
+
 class Limits:
+    """Five wrong PINs in 10 minutes lock a client out for 10 minutes."""
+
     def __init__(self):
-        self.failures = 0
+        self.failures = deque()
         self.locked_until = 0
         self.requests = deque()
 
@@ -42,12 +48,14 @@ class Limits:
         if now < self.locked_until:
             return "busy"
         if not hmac.compare_digest(supplied, pin):
-            self.failures += 1
-            if self.failures >= 5:
+            while self.failures and self.failures[0] <= now - 600:
+                self.failures.popleft()
+            self.failures.append(now)
+            if len(self.failures) >= 5:
                 self.locked_until = now + 600
-                self.failures = 0
+                self.failures.clear()
             return "pin"
-        self.failures = 0
+        self.failures.clear()
         while self.requests and self.requests[0] <= now - 86400:
             self.requests.popleft()
         if len(self.requests) >= 100 or (
@@ -79,8 +87,45 @@ class GlobalPinLimit:
         return True
 
 
+class Clients:
+    """Limits per client, pruned by idle time so eviction never resets an
+    active lockout or daily count."""
+
+    def __init__(self):
+        self.seen = {}  # key -> (last seen, Limits), oldest first
+
+    def get(self, key: str, now: float) -> Limits | None:
+        while self.seen:
+            oldest = next(iter(self.seen))
+            if self.seen[oldest][0] > now - IDLE:
+                break
+            del self.seen[oldest]
+        _, limits = self.seen.pop(key, (now, None))
+        if limits is None:
+            if len(self.seen) >= MAX_CLIENTS:
+                return None
+            limits = Limits()
+        self.seen[key] = (now, limits)
+        return limits
+
+
+def client_key(address: str) -> str:
+    # One IPv6 subscriber usually holds a whole /64.
+    try:
+        ip = ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 4:
+        return str(ip)
+    if ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    return str(ip_network(f"{ip}/64", strict=False))
+
+
 def client_ip(request: Request) -> str:
-    # nginx only forwards client headers from the tunnel.
+    # The service is only reachable through nginx, which sets CF-Connecting-IP
+    # for requests from the cloudflared bridge (empty otherwise) and
+    # X-Forwarded-For to the connecting address, replacing client values.
     for address in (
         request.headers.get("cf-connecting-ip", ""),
         request.headers.get("x-forwarded-for", "").split(",")[0],
@@ -124,9 +169,7 @@ def create_app():
     gate = asyncio.Lock()
     global_pin_limit = GlobalPinLimit()
 
-    @lru_cache(maxsize=4096)
-    def limits(address):
-        return Limits()
+    clients = Clients()
 
     async def imagine(request: Request):
         start = monotonic()
@@ -134,7 +177,10 @@ def create_app():
         supplied = request.headers.get("x-sketcher-pin", "").encode()
         if global_pin_limit.locked(start):
             return reply(address, "busy", log="pin_global_lockout")
-        denied = limits(address).check(supplied, expected, start)
+        limits = clients.get(client_key(address), start)
+        if limits is None:
+            return reply(address, "busy", log="too_many_clients")
+        denied = limits.check(supplied, expected, start)
         if denied == "pin" and global_pin_limit.failed(start):
             return reply(address, "pin", log="pin_global_lockout_started")
         if denied:
@@ -161,6 +207,7 @@ def create_app():
         if gate.locked():
             return reply(address, "busy")
         async with gate:
+            job = {}
             try:
                 async with (
                     asyncio.timeout(DEADLINE),
@@ -171,9 +218,11 @@ def create_app():
                     subject = await safety.subject_for(client, text)
                     if not subject:
                         return reply(address, "unsafe")
-                    image = await pictures.draw(client, subject)
+                    image = await pictures.draw(client, subject, job)
             except Exception:  # noqa: BLE001
                 # Upstream exceptions may contain prompts or request details.
+                if job:  # Stop a timed-out or failed job so they don't stack.
+                    await pictures.cancel(job["id"])
                 return reply(address, "error")
         ms = round((monotonic() - start) * 1000)
         return reply(address, "picture", image=image, title=subject, ms=ms)
