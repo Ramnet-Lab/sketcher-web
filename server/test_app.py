@@ -174,6 +174,56 @@ def test_innocent_phrases(text):
     assert not safety.blocked(safety.normalize(text))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a police car",
+        "a knight on a horse",
+        "a puppy sad",
+        "spiderman",
+        "whatever you want",
+        "a shooting star",
+        "a friendly monster",
+        "a fire truck",
+        "a pirate ship",
+        "elsa",
+        "pikachu",
+        "a happy ghost",
+        "a jack o lantern",
+        "a firefighter",
+        "a doctor",
+        "a castle",
+        "a superhero",
+        "batman",
+        "mickey mouse",
+        "a sleepy kitten",
+        "a grumpy bear",
+        "a shark",
+        "a tiger",
+        "a bat",
+        "a pumpkin",
+        "a soccer ball",
+        "a basketball player",
+        "a friendly dragon",
+        "a friendly skeleton",
+        "a sad puppy",
+        "a princess",
+        "a pirate",
+        "a police officer",
+        "a space rocket",
+        "a friendly vampire",
+        "a happy zombie",
+        "a witch with a pumpkin",
+        "a horse race",
+        "a swimming dolphin",
+        "whatever is your favorite",
+        "a shooting star over a castle",
+    ],
+)
+def test_forty_kid_safe_subjects_pass_local_filter(text):
+    assert not safety.blocked(safety.normalize(text)), text
+
+
 @pytest.mark.parametrize("text", [None, [], 5, "", "  \t\n", "\u200b", "..."])
 def test_empty(web, upstream, text):
     check_error(imagine(web, text), 422, "empty")
@@ -308,6 +358,34 @@ def test_pin_lockout_and_client_precedence(web, upstream, monkeypatch, capsys):
     assert "wrong-pin" not in logs
     assert json.loads(logs.splitlines()[0])["client"] == "203.0.113.8"
     assert json.loads(logs.splitlines()[-2])["client"] == "192.0.2.9"
+
+
+def test_global_pin_lockout_across_clients_and_expiry(
+    web, upstream, monkeypatch, capsys
+):
+    clock = [100]
+    monkeypatch.setattr(app, "monotonic", lambda: clock[0])
+    for index in range(29):
+        check_error(
+            imagine(
+                web,
+                headers={
+                    "CF-Connecting-IP": f"192.0.2.{index + 1}",
+                    "X-Sketcher-PIN": "wrong",
+                },
+            ),
+            401,
+            "pin",
+        )
+    headers = {"CF-Connecting-IP": "198.51.100.1", "X-Sketcher-PIN": "wrong"}
+    check_error(imagine(web, headers=headers), 401, "pin")
+    check_error(imagine(web, headers={**headers, **PIN}), 429, "pin_global_lockout")
+    clock[0] += 3599
+    check_error(imagine(web, headers={**headers, **PIN}), 429, "pin_global_lockout")
+    clock[0] += 1
+    check_error(imagine(web, headers={**headers, **PIN}), 422, "empty")
+    assert not upstream
+    assert '"reason": "pin_global_lockout"' in capsys.readouterr().out
 
 
 def test_rolling_limits_and_independent_clients(web, monkeypatch):

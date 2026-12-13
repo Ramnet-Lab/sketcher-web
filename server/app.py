@@ -20,6 +20,10 @@ import safety
 
 ERRORS = {
     "pin": (401, "Please ask a grown-up for the picture PIN."),
+    "pin_global_lockout": (
+        429,
+        "Please wait a little before trying the picture PIN again.",
+    ),
     "empty": (422, "Tell me what you'd like to draw!"),
     "unsafe": (422, "Let's draw something else! How about a friendly dragon?"),
     "busy": (429, "Let's take a little break and try again soon."),
@@ -50,6 +54,26 @@ class Limits:
         ):
             return "busy"
         self.requests.append(now)
+        return None
+
+
+class GlobalPinLimit:
+    def __init__(self):
+        self.failures = deque()
+        self.locked_until = 0
+
+    def check(self, now: float, valid: bool) -> str | None:
+        if now < self.locked_until:
+            return "pin_global_lockout"
+        while self.failures and self.failures[0] <= now - 3600:
+            self.failures.popleft()
+        if valid:
+            self.failures.clear()
+            return None
+        self.failures.append(now)
+        if len(self.failures) >= 30:
+            self.locked_until = now + 3600
+            self.failures.clear()
         return None
 
 
@@ -96,6 +120,7 @@ def create_app():
     expected = pin.encode()
     # Run one Uvicorn worker so every client shares this gate and PIN state.
     gate = asyncio.Lock()
+    global_pin_limit = GlobalPinLimit()
 
     @lru_cache(maxsize=4096)
     def limits(address):
@@ -105,6 +130,14 @@ def create_app():
         start = monotonic()
         address = client_ip(request)
         supplied = request.headers.get("x-sketcher-pin", "").encode()
+        global_result = global_pin_limit.check(
+            start, hmac.compare_digest(supplied, expected)
+        )
+        if global_result:
+            if global_result == "pin_global_lockout":
+                return reply(address, global_result)
+        if global_result == "pin_global_lockout":
+            return reply(address, "pin_global_lockout")
         denied = limits(address).check(supplied, expected, start)
         if denied:
             return reply(address, denied)
