@@ -1,6 +1,13 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/.."
+# Always ship the committed main branch, whichever checkout runs this, so a
+# feature worktree can never roll the live site back.
+repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+build=$(mktemp -d)
+trap 'rm -rf "$build"' EXIT
+git -C "$repo" archive main | tar -x -C "$build"
+cd "$build"
+echo "Deploying main at $(git -C "$repo" rev-parse --short main)"
 
 ssh unraid 'mkdir -p /mnt/user/appdata/sketcher-web/html /mnt/user/appdata/sketcher-imagine/server'
 rsync -a --delete --exclude='.*' --exclude='*.md' --exclude=package.json \
@@ -24,6 +31,6 @@ fi
 chmod 600 .env
 cd /mnt/user/appdata/sketcher-web
 docker compose up -d --build --force-recreate sketcher-imagine sketcher-web
-curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://192.168.2.2:8420/api/health
+curl --retry 30 --retry-all-errors --retry-delay 1 -fsS http://192.168.2.2:8420/api/health
 echo
 REMOTE
