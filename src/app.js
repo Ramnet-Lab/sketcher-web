@@ -10,7 +10,11 @@ import {
   TARGET_WIDTH as W,
   TARGET_HEIGHT as H,
 } from "./image-tools.js";
+import { initImagine } from "./imagine.js";
 import {
+  DEFAULT_SETTINGS,
+  LEVEL_MAX,
+  LEVEL_MIN,
   contentHash,
   deletePicture,
   fileKey,
@@ -49,7 +53,9 @@ const el = {
   brightness: $("brightness"),
   tabGallery: $("tab-gallery"),
   tabMine: $("tab-mine"),
+  tabImagine: $("tab-imagine"),
   panelGallery: $("panel-gallery"),
+  panelImagine: $("panel-imagine"),
   panelMine: $("panel-mine"),
   search: $("search"),
   categories: $("categories"),
@@ -94,7 +100,7 @@ const state = {
   resendImage: null,
   // True between pressing Disconnect and the cancelled send finishing.
   userDisconnected: false,
-  tab: "gallery",
+  tab: "imagine",
   // Gallery selection: entry, step (null = whole picture) and its rendered image.
   sel: { entry: null, step: null, image: null },
   // A gallery render in flight: { entry, step }. Send waits for it.
@@ -103,6 +109,8 @@ const state = {
   // placement (kept so slider moves only re-threshold), and the processed 160x128 image.
   // savedId: the "Saved pictures" record this picture belongs to (null while not saved).
   mine: { source: null, name: "", image: null, down: null, downHow: null, savedId: null },
+  // "Make a picture": the latest drawing from the picture maker as a 160x128 line drawing.
+  imagine: { image: null, title: "" },
   uploadToken: 0,
   entries: [],
   entryById: new Map(),
@@ -156,6 +164,7 @@ function isSteps(entry) {
 
 /** The image the projector would get right now (exactly what the preview shows). */
 function currentImage() {
+  if (state.tab === "imagine") return state.imagine.image;
   return state.tab === "gallery" ? state.sel.image : state.mine.image;
 }
 
@@ -322,6 +331,12 @@ async function onConnectClick() {
     renderConnection();
     return;
   }
+  await connectProjector();
+}
+
+/** Open the chooser and connect (call from a user gesture). Resolves to true when connected. */
+async function connectProjector() {
+  setError(el.connError, "");
   ensureSketcher();
   state.connecting = true;
   renderConnection();
@@ -343,6 +358,7 @@ async function onConnectClick() {
     state.connecting = false;
     renderConnection();
   }
+  return state.connected;
 }
 
 async function onBrightness() {
@@ -370,6 +386,7 @@ function renderPreview() {
   let caption = "";
   if (state.tab === "gallery" && state.sel.entry) caption = state.sel.entry.title;
   else if (state.tab === "mine" && state.mine.image) caption = state.mine.name || "My picture";
+  else if (state.tab === "imagine" && state.imagine.image) caption = state.imagine.title;
   el.caption.textContent = caption;
 
   const steps = state.tab === "gallery" && isSteps(state.sel.entry);
@@ -409,6 +426,7 @@ function renderControls() {
   for (const b of el.gallery.querySelectorAll("button")) b.disabled = busy;
   el.tabGallery.disabled = busy;
   el.tabMine.disabled = busy;
+  el.tabImagine.disabled = busy;
 
   if (!busy && !el.progressText.dataset.keep) {
     el.progressText.textContent = !img
@@ -424,11 +442,12 @@ function setProgress(done, total) {
   el.progressText.textContent = `Sending… ${done}/${total}`;
 }
 
+/** Send a picture. Resolves to true when it was sent (or queued behind the current send). */
 async function send(img = currentImage()) {
-  if (!state.connected || !img) return;
+  if (!state.connected || !img) return false;
   if (state.sending) {
     state.resendImage = img;
-    return;
+    return true;
   }
   state.sending = true;
   state.resendImage = null;
@@ -469,6 +488,7 @@ async function send(img = currentImage()) {
   const next = state.resendImage;
   state.resendImage = null;
   if (ok && next && state.connected) await send(next);
+  return ok;
 }
 
 function sentText(done, total, summary, elapsed) {
@@ -997,14 +1017,67 @@ async function removeSaved(id, name) {
   await refreshSaved();
 }
 
+// ---------- make a picture ----------
+
+/**
+ * A drawing from the picture maker: the same line drawing conversion as a
+ * My picture upload with default settings, so opening the saved copy later
+ * gives exactly this picture. Saved automatically.
+ */
+async function onImaginePicture({ blob, title }) {
+  const source = toPixels(await decodeImage(blob));
+  const s = DEFAULT_SETTINGS;
+  const { dark } = areaDownscale(source, placement(source.width, source.height, s.fit), W, H);
+  const strength = ((s.level - LEVEL_MIN) / (LEVEL_MAX - LEVEL_MIN)) * 100;
+  const out = lineArtFromDark(dark, W, H, { strength, bold: s.bold });
+  state.imagine = { image: new ImageData(new Uint8ClampedArray(out.data), W, H), title };
+  if (state.tab === "imagine") previewChanged();
+  return { saveProblem: await saveImagined(blob, title, state.imagine.image) };
+}
+
+/** Save a drawing; resolves to null, or a short note for the result panel when it couldn't be kept. */
+async function saveImagined(blob, name, image) {
+  try {
+    const hash = await contentHash(blob);
+    await savePicture({ name, blob, thumb: thumbOf(image), settings: DEFAULT_SETTINGS, hash });
+    setError(el.savedError, "");
+    askPersistentStorage();
+    await refreshSaved();
+    return null;
+  } catch (err) {
+    setError(el.savedError, storageMessage(err));
+    addLog(`Couldn't save "${name}": ${friendlyError(err)}`);
+    return `Grown-ups: ${storageMessage(err, "keep this drawing")}`;
+  }
+}
+
+/** "Show it!": connect first if needed (this runs inside the tap), then send. */
+async function showImagined() {
+  const img = state.imagine.image;
+  if (!img) return { ok: false };
+  // send() only queues behind a transfer that is running; say so instead of claiming success.
+  if (state.sending) return { ok: false, message: "The projector is busy. Try again in a moment!" };
+  if (!state.connected) {
+    const problem = supportProblem();
+    if (problem) return { ok: false, message: problem };
+    if (!(await connectProjector())) return { ok: false };
+  }
+  return { ok: await send(img) };
+}
+
 // ---------- tabs ----------
+
+let imagine = null;
 
 function setTab(tab) {
   state.tab = tab;
   el.tabGallery.setAttribute("aria-selected", String(tab === "gallery"));
   el.tabMine.setAttribute("aria-selected", String(tab === "mine"));
+  el.tabImagine.setAttribute("aria-selected", String(tab === "imagine"));
   show(el.panelGallery, tab === "gallery");
   show(el.panelMine, tab === "mine");
+  show(el.panelImagine, tab === "imagine");
+  if (tab !== "imagine") imagine?.leave();
   previewChanged();
 }
 
@@ -1027,6 +1100,7 @@ function wire() {
 
   el.tabGallery.addEventListener("click", () => setTab("gallery"));
   el.tabMine.addEventListener("click", () => setTab("mine"));
+  el.tabImagine.addEventListener("click", () => setTab("imagine"));
 
   el.search.addEventListener("input", filterGallery);
   el.categories.addEventListener("click", (e) => {
@@ -1099,6 +1173,7 @@ function init() {
   rebuildMine();
   initGallery();
   refreshSaved();
+  imagine = initImagine({ onPicture: onImaginePicture, onShow: showImagined });
   autoConnect();
 }
 

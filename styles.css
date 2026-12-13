@@ -333,7 +333,7 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
   gap: 6px;
   padding: 6px;
   margin-bottom: 16px;
-  border-radius: 999px;
+  border-radius: 34px;
   background: #f4eee6;
 }
 .tab {
@@ -544,6 +544,198 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
   cursor: pointer;
 }
 .toggle input { width: 28px; height: 28px; accent-color: var(--primary); }
+
+/* ---------- make a picture ---------- */
+
+.tab-imagine {
+  grid-column: 1 / -1;
+  min-height: 72px;
+  font-size: 1.5rem;
+  color: #fff;
+  background: linear-gradient(135deg, #6d28d9, #be185d);
+  box-shadow: 0 4px 0 #4c1d95;
+}
+.tab-imagine[aria-selected="true"] {
+  color: #fff;
+  background: linear-gradient(135deg, #6d28d9, #be185d);
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px #6d28d9;
+}
+.tab-imagine:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* On one column, the kid area goes above the projector card while it is open. */
+@media (max-width: 859px) {
+  .layout:has(#tab-imagine[aria-selected="true"]) .browse { order: -1; }
+}
+
+.imagine { text-align: center; }
+.im-ask, .im-wait, .im-result, .im-asleep { display: grid; gap: 14px; }
+
+.im-btn {
+  width: 100%;
+  min-height: 88px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 1.9rem;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+.im-btn:active:not(:disabled) { transform: scale(0.96); }
+.im-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.im-btn:focus-visible, .im-idea:focus-visible, .im-text:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.im-btn-blue { background: #1a6fb0; box-shadow: 0 6px 0 #11507f; }
+
+.im-mic { min-height: 96px; font-size: 2.3rem; background: #1a6fb0; box-shadow: 0 6px 0 #11507f; }
+.im-mic.is-listening { background: #be185d; box-shadow: 0 6px 0 #831843; animation: listen 1.2s ease-in-out infinite; }
+@keyframes listen { 50% { transform: scale(1.03); } }
+
+.im-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+}
+.im-idea {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 4px;
+  border: 4px solid var(--line);
+  border-radius: 22px;
+  background: #fffaf3;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease;
+}
+.im-idea:active { transform: scale(0.94); }
+.im-idea-emoji { font-size: 2.6rem; line-height: 1; }
+.im-idea-word { font-size: 1rem; font-weight: 800; color: var(--ink); }
+.im-idea[aria-pressed="true"] { border-color: #6d28d9; background: #f3e8ff; box-shadow: 0 0 0 3px #c4b5fd; }
+
+.im-type { display: grid; gap: 6px; text-align: left; }
+.im-type-label { font-weight: 800; color: var(--muted); padding-left: 8px; }
+.im-text {
+  width: 100%;
+  min-height: 68px;
+  padding: 0 20px;
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  background: #fff;
+  font-size: 1.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+.im-text::placeholder { color: #8a83a0; font-weight: 700; font-size: 1.3rem; }
+.im-text:focus { border-color: var(--accent); }
+
+.im-make {
+  min-height: 100px;
+  font-size: 2.6rem;
+  background: linear-gradient(135deg, #6d28d9, #be185d);
+  box-shadow: 0 7px 0 #4c1d95;
+}
+
+.im-oops {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 24px;
+  background: var(--warn-bg);
+  color: #4a3600;
+  text-align: left;
+}
+.im-oops-emoji { font-size: 3.2rem; line-height: 1; }
+.im-oops-text { margin: 0; font-size: 1.6rem; font-weight: 900; line-height: 1.25; }
+
+.im-say { margin: 0; font-size: 2rem; font-weight: 900; }
+.im-grownup { margin: 0; color: var(--muted); font-weight: 700; }
+.im-big-emoji { font-size: 5rem; line-height: 1; }
+.im-asleep { padding: 24px 0; }
+
+/* Waiting: a pencil draws a squiggle while stars bounce. */
+.im-wait { padding: 20px 0; justify-items: center; }
+.im-draw { position: relative; width: 240px; height: 168px; }
+.im-draw svg { display: block; }
+.im-draw-line { stroke-dasharray: 100; stroke-dashoffset: 0; animation: im-line 3s ease-in-out infinite; }
+.im-pencil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 2.6rem;
+  line-height: 1;
+  offset-path: path("M36 120 C 56 40, 96 40, 110 92 S 160 150, 204 52");
+  offset-rotate: 0deg;
+  offset-anchor: 4% 96%;
+  offset-distance: 100%;
+  animation: im-pencil 3s ease-in-out infinite;
+}
+@keyframes im-line { 0% { stroke-dashoffset: 100; } 75%, 100% { stroke-dashoffset: 0; } }
+@keyframes im-pencil { 0% { offset-distance: 0%; } 75%, 100% { offset-distance: 100%; } }
+.im-star { position: absolute; font-size: 2rem; animation: im-bounce 1.4s ease-in-out infinite; }
+.im-star-1 { left: -34px; top: 10px; }
+.im-star-2 { right: -38px; top: 40px; animation-delay: 0.3s; }
+.im-star-3 { left: 50%; top: -34px; animation-delay: 0.6s; }
+@keyframes im-bounce { 50% { transform: translateY(-14px) scale(1.15); } }
+
+.im-result { justify-items: center; }
+.im-title { margin: 0; font-size: 2.2rem; font-weight: 900; text-transform: capitalize; }
+.im-img {
+  display: block;
+  /* Small enough on a laptop screen that Show it! stays in view. */
+  width: min(100%, 600px, max(280px, (100vh - 480px) * 1.25));
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border: 4px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+}
+.im-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; width: 100%; }
+.im-show { background: linear-gradient(135deg, #15805a, #117a5e); box-shadow: 0 6px 0 #0c5c44; }
+.im-save-note { margin: 0; padding: 8px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-ink); font-weight: 700; }
+.pin-dots:focus { outline: none; }
+.im-status { margin: 0; min-height: 1.3em; font-size: 1.5rem; font-weight: 900; }
+
+@media (max-width: 520px) {
+  .im-btn { font-size: 1.6rem; }
+  .im-make { font-size: 2.1rem; }
+}
+
+/* Grown-up PIN pad */
+.pin-dialog {
+  width: min(360px, calc(100vw - 32px));
+  padding: 22px;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: 0 20px 60px rgba(40, 20, 60, 0.35);
+  color: var(--ink);
+  text-align: center;
+}
+.pin-dialog::backdrop { background: rgba(43, 35, 64, 0.55); }
+.pin-title { margin: 0 0 6px; font-size: 1.3rem; }
+.pin-note { margin: 0 0 10px; color: var(--muted); font-weight: 700; }
+.pin-wrong { margin: 0 0 10px; padding: 8px; border-radius: 12px; background: var(--bad-bg); color: var(--bad-ink); font-weight: 800; }
+.pin-dots { min-height: 44px; font-size: 1.8rem; font-weight: 900; letter-spacing: 0.2em; }
+.pin-dots.is-empty { color: #b8b0c9; }
+.pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 16px; }
+.pin-pad button {
+  min-height: 64px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fffaf3;
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pin-pad button:active { transform: scale(0.95); }
+.pin-pad button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pin-actions .btn { min-height: 64px; }
+.tabs .tab { min-height: 64px; }
 
 /* ---------- phones ---------- */
 
