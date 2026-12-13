@@ -67,13 +67,62 @@
           <button id="log-copy" class="btn btn-quiet btn-small" type="button">Copy log</button>
           <button id="log-clear" class="btn btn-quiet btn-small" type="button">Clear</button>
         </div>
+        <button id="pin-change" class="btn btn-link" type="button">🔒 Change picture maker PIN</button>
       </details>
     </section>
 
     <section class="browse card">
       <div class="tabs" role="tablist">
+        <button id="tab-imagine" class="tab tab-imagine" role="tab" aria-selected="false" aria-controls="panel-imagine" type="button">✨ Make a picture</button>
         <button id="tab-gallery" class="tab" role="tab" aria-selected="true" aria-controls="panel-gallery" type="button">🖼️ Pictures</button>
         <button id="tab-mine" class="tab" role="tab" aria-selected="false" aria-controls="panel-mine" type="button">📷 My picture</button>
+      </div>
+
+      <div id="panel-imagine" class="imagine" role="tabpanel" aria-labelledby="tab-imagine" hidden>
+        <div id="im-asleep" class="im-asleep" hidden>
+          <span class="im-big-emoji" aria-hidden="true">😴</span>
+          <p class="im-say">The picture maker is asleep.</p>
+          <p class="im-grownup">Grown-ups: it only works when the page comes from the home server. Pictures and My picture still work.</p>
+          <button id="im-wake" class="im-btn im-btn-blue" type="button">🔄 Try again</button>
+        </div>
+
+        <div id="im-ask" class="im-ask">
+          <div id="im-oops" class="im-oops" role="alert" hidden>
+            <span id="im-oops-emoji" class="im-oops-emoji" aria-hidden="true">🙈</span>
+            <p id="im-oops-text" class="im-oops-text"></p>
+          </div>
+          <button id="im-mic" class="im-btn im-mic" type="button" aria-pressed="false"><span id="im-mic-label">🎤 Tell me!</span></button>
+          <div id="im-ideas" class="im-ideas" role="group" aria-label="Ideas"></div>
+          <label class="im-type" for="im-text">
+            <span class="im-type-label">✏️ My idea</span>
+            <input id="im-text" class="im-text" type="text" maxlength="300" autocomplete="off" placeholder="Say it, tap it, or type it">
+          </label>
+          <button id="im-make" class="im-btn im-make" type="button">Make it! ✨</button>
+        </div>
+
+        <div id="im-wait" class="im-wait" hidden>
+          <div class="im-draw" aria-hidden="true">
+            <svg viewBox="0 0 240 168" width="240" height="168">
+              <rect x="3" y="3" width="234" height="162" rx="16" fill="#fff" stroke="#eadfce" stroke-width="4"/>
+              <path class="im-draw-line" pathLength="100" d="M36 120 C 56 40, 96 40, 110 92 S 160 150, 204 52" fill="none" stroke="#2b2340" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+            <span class="im-pencil">✏️</span>
+            <span class="im-star im-star-1">⭐</span>
+            <span class="im-star im-star-2">🌟</span>
+            <span class="im-star im-star-3">✨</span>
+          </div>
+          <p class="im-say" role="status">Drawing your picture…</p>
+        </div>
+
+        <div id="im-result" class="im-result" hidden>
+          <p id="im-title" class="im-title"></p>
+          <img id="im-img" class="im-img" alt="" width="640" height="512">
+          <div class="im-actions">
+            <button id="im-show" class="im-btn im-show" type="button">📽️ Show it!</button>
+            <button id="im-again" class="im-btn im-btn-blue" type="button">🔁 Make another</button>
+          </div>
+          <p id="im-show-status" class="im-status" aria-live="polite"></p>
+        </div>
       </div>
 
       <div id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery">
@@ -134,5 +183,24 @@
       </div>
     </section>
   </main>
+
+  <dialog id="pin-dialog" class="pin-dialog" aria-labelledby="pin-title">
+    <form id="pin-form" method="dialog">
+      <h2 id="pin-title" class="pin-title">🔒 Grown-up PIN</h2>
+      <p id="pin-note" class="pin-note">The picture maker needs the PIN. Grown-ups only!</p>
+      <p id="pin-wrong" class="pin-wrong" role="alert" hidden>That PIN didn't work. Try again.</p>
+      <div id="pin-dots" class="pin-dots" aria-live="polite">– – – –</div>
+      <div id="pin-pad" class="pin-pad">
+        <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+        <button type="button" data-key="clear" aria-label="Clear">C</button><button type="button" data-digit="0">0</button><button type="button" data-key="back" aria-label="Delete last digit">⌫</button>
+      </div>
+      <div class="pin-actions">
+        <button class="btn btn-quiet" type="submit" value="cancel" formnovalidate>Cancel</button>
+        <button id="pin-ok" class="btn btn-primary" type="submit" value="ok">OK</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
