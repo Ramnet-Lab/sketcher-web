@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ff7a59">
+  <title>Sketcher Studio</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✏️</span>
+      <span class="brand-name">Sketcher Studio</span>
+    </div>
+    <div class="conn">
+      <span id="conn-state" class="pill pill-off" role="status" aria-live="polite">Not connected</span>
+      <button id="connect-btn" class="btn btn-primary" type="button">Connect</button>
+    </div>
+  </header>
+
+  <div id="support-banner" class="banner" role="alert" hidden></div>
+  <div id="conn-error" class="banner banner-warn" role="alert" hidden></div>
+
+  <main class="layout">
+    <section class="projector card" aria-labelledby="proj-title">
+      <h2 id="proj-title" class="section-title">On the projector</h2>
+      <div class="preview-frame">
+        <canvas id="preview" width="160" height="128" aria-label="Projection preview"></canvas>
+        <p id="preview-empty" class="preview-empty">Pick a picture to start</p>
+      </div>
+      <p id="preview-caption" class="caption"></p>
+
+      <div id="step-player" class="step-player" hidden>
+        <button id="step-prev" class="btn btn-round" type="button" aria-label="Previous step">◀</button>
+        <div class="step-info">
+          <span id="step-label" class="step-label">Step 1 of 1</span>
+          <button id="step-whole" class="btn btn-link" type="button">Show whole picture</button>
+        </div>
+        <button id="step-next" class="btn btn-round" type="button" aria-label="Next step">▶</button>
+      </div>
+
+      <button id="send-btn" class="btn btn-send" type="button" disabled>Send to projector</button>
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress-bar"></div></div>
+      <p id="progress-text" class="progress-text" aria-live="polite"></p>
+      <p id="send-error" class="error" role="alert" hidden></p>
+
+      <label class="slider-row" for="brightness">
+        <span>☀️ Brightness</span>
+        <input id="brightness" type="range" min="34" max="99" value="70" disabled>
+      </label>
+    </section>
+
+    <section class="browse card">
+      <div class="tabs" role="tablist">
+        <button id="tab-gallery" class="tab" role="tab" aria-selected="true" aria-controls="panel-gallery" type="button">🖼️ Pictures</button>
+        <button id="tab-mine" class="tab" role="tab" aria-selected="false" aria-controls="panel-mine" type="button">📷 My picture</button>
+      </div>
+
+      <div id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery">
+        <input id="search" class="search" type="search" placeholder="Search pictures…" aria-label="Search pictures" autocomplete="off">
+        <div id="categories" class="chips" role="group" aria-label="Categories"></div>
+        <p id="gallery-status" class="caption" aria-live="polite">Loading pictures…</p>
+        <ul id="gallery" class="gallery"></ul>
+      </div>
+
+      <div id="panel-mine" role="tabpanel" aria-labelledby="tab-mine" hidden>
+        <label id="dropzone" class="dropzone" for="file-input">
+          <span class="dropzone-icon" aria-hidden="true">📷</span>
+          <span class="dropzone-text"><strong>Choose a photo</strong><br>or drop it here, or paste it</span>
+          <input id="file-input" type="file" accept="image/*">
+        </label>
+
+        <fieldset class="option-group">
+          <legend>Size</legend>
+          <div class="segmented">
+            <label><input type="radio" name="placement" value="fit" checked><span>Fit whole picture</span></label>
+            <label><input type="radio" name="placement" value="crop"><span>Fill and crop</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="option-group">
+          <legend>Style</legend>
+          <div class="segmented">
+            <label><input type="radio" name="mode" value="color" checked><span>🎨 Color</span></label>
+            <label><input type="radio" name="mode" value="bw"><span>⚫ Black &amp; white</span></label>
+            <label><input type="radio" name="mode" value="outline"><span>✏️ Outline</span></label>
+          </div>
+        </fieldset>
+
+        <label id="level-row" class="slider-row" for="level" hidden>
+          <span id="level-label">Darkness</span>
+          <input id="level" type="range" min="10" max="245" value="128">
+        </label>
+
+        <label class="toggle">
+          <input id="invert" type="checkbox">
+          <span>Swap light and dark</span>
+        </label>
+        <p id="upload-error" class="error" role="alert" hidden></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
