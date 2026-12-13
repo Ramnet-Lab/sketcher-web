@@ -45,13 +45,20 @@ const state = {
   connected: false,
   connecting: false,
   sending: false,
-  resendWanted: false,
+  // A step image that changed while another image was being sent; sent next.
+  resendImage: null,
+  // True between pressing Disconnect and the cancelled send finishing.
+  userDisconnected: false,
   tab: "gallery",
   // Gallery selection: entry, step (null = whole picture) and its rendered image.
   sel: { entry: null, step: null, image: null },
+  // A gallery render in flight: { entry, step }. Send waits for it.
+  pending: null,
   // "My picture": decoded source and the processed 160x128 image.
   mine: { source: null, name: "", image: null },
+  uploadToken: 0,
   entries: [],
+  entryById: new Map(),
   category: "All",
   renderToken: 0,
 };
@@ -127,6 +134,7 @@ async function onConnectClick() {
   setError(el.connError, "");
   if (state.connected) {
     state.connected = false;
+    state.userDisconnected = state.sending;
     state.sketcher.disconnect();
     renderConnection();
     return;
@@ -136,7 +144,6 @@ async function onConnectClick() {
     state.sketcher.addEventListener("disconnect", () => {
       const was = state.connected;
       state.connected = false;
-      state.sending = false;
       renderConnection();
       if (was) setError(el.connError, "The projector disconnected. Press Connect to try again.");
     });
@@ -149,8 +156,10 @@ async function onConnectClick() {
     state.connected = state.sketcher.connected !== false;
   } catch (err) {
     state.connected = false;
-    // NotFoundError = the person closed the device chooser; no need to scold.
-    if (!(err && err.name === "NotFoundError")) {
+    // Closing the device chooser is not an error worth showing. Other
+    // NotFoundErrors (e.g. a missing GATT service) are real problems.
+    const cancelled = err && err.name === "NotFoundError" && /cancel/i.test(err.message || "");
+    if (!cancelled) {
       setError(el.connError, `Couldn't connect: ${friendlyError(err)}. Is the projector switched on and nearby?`);
     }
   } finally {
@@ -199,9 +208,11 @@ function renderPreview() {
 function renderControls() {
   const busy = state.sending;
   const img = currentImage();
-  el.sendBtn.disabled = busy || !state.connected || !img;
+  const pending = state.tab === "gallery" && Boolean(state.pending);
+  el.sendBtn.disabled = busy || pending || !state.connected || !img;
   el.sendBtn.textContent = busy ? "Sending…" : "Send to projector";
-  el.connectBtn.disabled = busy || state.connecting || Boolean(supportProblem());
+  // Disconnect stays available while sending, so a stalled projector can be cancelled.
+  el.connectBtn.disabled = state.connecting || Boolean(supportProblem());
   el.brightness.disabled = busy || !state.connected;
 
   const entry = state.sel.entry;
@@ -234,15 +245,15 @@ function setProgress(done, total) {
   el.progressText.textContent = `Sending… ${done}/${total}`;
 }
 
-async function send() {
-  const img = currentImage();
+async function send(img = currentImage()) {
   if (!state.connected || !img) return;
   if (state.sending) {
-    state.resendWanted = true;
+    state.resendImage = img;
     return;
   }
   state.sending = true;
-  state.resendWanted = false;
+  state.resendImage = null;
+  state.userDisconnected = false;
   setError(el.sendError, "");
   el.progressText.dataset.keep = "1";
   setProgress(0, H);
@@ -261,17 +272,21 @@ async function send() {
     });
     ok = true;
   } catch (err) {
-    setError(el.sendError, `Sending stopped: ${friendlyError(err)}`);
+    if (!state.userDisconnected) setError(el.sendError, `Sending stopped: ${friendlyError(err)}`);
   } finally {
     state.sending = false;
     el.progressBar.classList.remove("is-live");
-    el.progressText.textContent = ok ? `Sent! ${lastDone}/${lastTotal}` : `Stopped at ${lastDone}/${lastTotal}`;
+    el.progressText.textContent = ok
+      ? `Sent! ${lastDone}/${lastTotal}`
+      : state.userDisconnected
+        ? `Sending cancelled at ${lastDone}/${lastTotal}`
+        : `Stopped at ${lastDone}/${lastTotal}`;
+    state.userDisconnected = false;
     renderControls();
   }
-  if (ok && state.resendWanted && state.connected) {
-    state.resendWanted = false;
-    await send();
-  }
+  const next = state.resendImage;
+  state.resendImage = null;
+  if (ok && next && state.connected) await send(next);
 }
 
 /** Something new is in the preview: clear the "sent" text so it doesn't lie. */
@@ -283,7 +298,6 @@ function previewChanged() {
 
 // ---------- gallery ----------
 
-const thumbs = new Map(); // id -> ImageData
 const thumbQueue = [];
 let thumbsActive = 0;
 const THUMB_CONCURRENCY = 3;
@@ -294,7 +308,6 @@ function pumpThumbs() {
     thumbsActive++;
     renderDrawing(entry)
       .then((img) => {
-        thumbs.set(entry.id, img);
         canvas.getContext("2d").putImageData(toImageData(img), 0, 0);
         canvas.closest(".tile")?.classList.add("is-ready");
       })
@@ -311,7 +324,7 @@ const thumbObserver = new IntersectionObserver(
     for (const item of items) {
       if (!item.isIntersecting) continue;
       thumbObserver.unobserve(item.target);
-      const entry = state.entries.find((e) => e.id === item.target.dataset.id);
+      const entry = state.entryById.get(item.target.dataset.id);
       if (entry) thumbQueue.push({ entry, canvas: item.target.querySelector("canvas") });
     }
     pumpThumbs();
@@ -320,6 +333,7 @@ const thumbObserver = new IntersectionObserver(
 );
 
 function buildGallery() {
+  state.entryById = new Map(state.entries.map((e) => [e.id, e]));
   const frag = document.createDocumentFragment();
   for (const entry of state.entries) {
     const li = document.createElement("li");
@@ -369,7 +383,7 @@ function filterGallery() {
   const q = el.search.value.trim().toLowerCase();
   let shown = 0;
   for (const li of el.gallery.children) {
-    const entry = state.entries.find((e) => e.id === li.dataset.id);
+    const entry = state.entryById.get(li.dataset.id);
     const inCat = state.category === "All" || entry.category === state.category;
     const hay = `${entry.title} ${entry.category} ${entry.id}`.toLowerCase();
     const match = inCat && (!q || hay.includes(q));
@@ -385,45 +399,72 @@ function filterGallery() {
         : "No pictures match. Try another word!";
 }
 
-async function selectEntry(entry) {
-  state.sel = { entry, step: isSteps(entry) ? 0 : null, image: null };
-  for (const b of el.gallery.querySelectorAll(".tile")) b.setAttribute("aria-pressed", String(b.dataset.id === entry.id));
-  // Show the cached thumbnail at once for whole pictures, then render properly.
-  if (state.sel.step === null && thumbs.has(entry.id)) state.sel.image = thumbs.get(entry.id);
-  previewChanged();
-  await renderSelection();
+/** Pixels of a tile's finished thumbnail (the whole picture), or null. */
+function tilePixels(id) {
+  const tile = el.gallery.querySelector(`.tile.is-ready[data-id="${CSS.escape(id)}"]`);
+  return tile ? tile.querySelector("canvas").getContext("2d").getImageData(0, 0, W, H) : null;
 }
 
-async function renderSelection() {
-  const token = ++state.renderToken;
-  const { entry, step } = state.sel;
-  try {
-    const img = await renderDrawing(entry, step);
-    if (token !== state.renderToken) return false;
-    state.sel.image = img;
+async function selectEntry(entry) {
+  for (const b of el.gallery.querySelectorAll(".tile")) b.setAttribute("aria-pressed", String(b.dataset.id === entry.id));
+  const step = isSteps(entry) ? 0 : null;
+  // A whole picture whose thumbnail is already drawn needs no second render.
+  const ready = step === null ? tilePixels(entry.id) : null;
+  if (ready) {
+    state.renderToken++;
+    state.pending = null;
+    state.sel = { entry, step, image: ready };
     setError(el.sendError, "");
     previewChanged();
-    return true;
-  } catch (err) {
-    if (token === state.renderToken) setError(el.sendError, `Couldn't draw that picture: ${friendlyError(err)}`);
-    return false;
+    return;
   }
+  state.sel = { entry, step, image: null };
+  previewChanged();
+  await showDrawing(entry, step, { autoSend: false });
 }
 
-async function goToStep(step, { autoSend = true } = {}) {
-  if (!isSteps(state.sel.entry)) return;
-  const n = stepCount(state.sel.entry);
+/**
+ * Render a gallery drawing and only then make it current: the step label,
+ * the preview and what Send sends always change together. If the person
+ * moved on (another picture, step or tab) the result is dropped.
+ */
+async function showDrawing(entry, step, { autoSend }) {
+  const token = ++state.renderToken;
+  state.pending = { entry, step };
+  renderControls();
+  let img;
+  try {
+    img = await renderDrawing(entry, step);
+  } catch (err) {
+    if (token === state.renderToken) {
+      state.pending = null;
+      setError(el.sendError, `Couldn't draw that picture: ${friendlyError(err)}`);
+      renderPreview();
+    }
+    return;
+  }
+  if (token !== state.renderToken) return;
+  state.pending = null;
+  state.sel = { entry, step, image: img };
+  setError(el.sendError, "");
+  previewChanged();
+  if (autoSend && state.connected && state.tab === "gallery") await send(img);
+}
+
+function goToStep(step) {
+  const entry = state.sel.entry;
+  if (!isSteps(entry)) return;
+  const n = stepCount(entry);
   if (step !== null) step = Math.max(0, Math.min(n - 1, step));
-  if (step === state.sel.step) return;
-  state.sel.step = step;
-  renderPreview();
-  const ok = await renderSelection();
-  if (ok && autoSend && state.connected) await send();
+  const shown = state.pending ? state.pending.step : state.sel.step;
+  if (step === shown) return;
+  return showDrawing(entry, step, { autoSend: true });
 }
 
 function stepBy(delta) {
   const n = stepCount(state.sel.entry);
-  const cur = state.sel.step;
+  // Count from the step on its way, so quick double presses move two steps.
+  const cur = state.pending ? state.pending.step : state.sel.step;
   const next = cur === null ? (delta > 0 ? 0 : n - 1) : cur + delta;
   return goToStep(next);
 }
@@ -502,13 +543,19 @@ function rebuildMine() {
 }
 
 async function useFile(file) {
+  // Only the newest picture counts: a slow decode of an earlier, bigger
+  // photo must not replace it or switch tabs afterwards.
+  const token = ++state.uploadToken;
   setError(el.uploadError, "");
   try {
-    state.mine.source = await decodeImage(file);
+    const source = await decodeImage(file);
+    if (token !== state.uploadToken) return;
+    state.mine.source = source;
     state.mine.name = file.name || "Pasted picture";
     setTab("mine");
     rebuildMine();
   } catch (err) {
+    if (token !== state.uploadToken) return;
     setError(el.uploadError, `Couldn't open that picture: ${friendlyError(err)}`);
   }
 }
@@ -532,7 +579,10 @@ function wire() {
   el.brightness.addEventListener("change", onBrightness);
   el.stepPrev.addEventListener("click", () => stepBy(-1));
   el.stepNext.addEventListener("click", () => stepBy(1));
-  el.stepWhole.addEventListener("click", () => goToStep(state.sel.step === null ? 0 : null));
+  el.stepWhole.addEventListener("click", () => {
+    const cur = state.pending ? state.pending.step : state.sel.step;
+    goToStep(cur === null ? 0 : null);
+  });
 
   el.tabGallery.addEventListener("click", () => setTab("gallery"));
   el.tabMine.addEventListener("click", () => setTab("mine"));
@@ -547,7 +597,7 @@ function wire() {
   el.gallery.addEventListener("click", (e) => {
     const b = e.target.closest(".tile");
     if (!b || state.sending) return;
-    const entry = state.entries.find((x) => x.id === b.dataset.id);
+    const entry = state.entryById.get(b.dataset.id);
     if (entry) selectEntry(entry);
   });
 

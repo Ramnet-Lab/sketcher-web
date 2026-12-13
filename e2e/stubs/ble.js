@@ -27,6 +27,7 @@ export class Sketcher extends EventTarget {
   }
 
   disconnect() {
+    // Like the real module: closing rejects an image that is being sent.
     this.#device?.gatt.disconnect();
   }
 
@@ -35,6 +36,7 @@ export class Sketcher extends EventTarget {
     if (imageData.width !== 160 || imageData.height !== 128) throw new Error("bad size");
     globalThis.__lastSentImage = new ImageData(new Uint8ClampedArray(imageData.data), 160, 128);
     for (let line = 0; line < 128; line++) {
+      if (!this.connected) throw new Error("Projector disconnected.");
       await this.#char.writeValueWithoutResponse(new Uint8Array(320));
       onProgress?.(line + 1, 128);
     }

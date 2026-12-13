@@ -11,6 +11,9 @@ export function stepCount(entry) {
 
 export async function renderDrawing(entry, stepIndex = null) {
   globalThis.__renders = (globalThis.__renders || 0) + 1;
+  // Tests can slow down or break rendering of the big preview.
+  if (stepIndex !== null && globalThis.__renderDelay) await new Promise((r) => setTimeout(r, globalThis.__renderDelay));
+  if (stepIndex !== null && globalThis.__renderFail) throw new Error("render failed");
   const c = new OffscreenCanvas(160, 128);
   const ctx = c.getContext("2d");
   ctx.fillStyle = "#fff";
