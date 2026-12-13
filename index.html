@@ -93,9 +93,13 @@
           </div>
           <button id="im-mic" class="im-btn im-mic" type="button" aria-pressed="false"><span id="im-mic-label">🎤 Tell me!</span></button>
           <div id="im-ideas" class="im-ideas" role="group" aria-label="Ideas"></div>
+          <div id="im-dictate-hint" class="im-dictate-hint" role="status" hidden>
+            <span class="im-dictate-say">Tap the <span class="im-key" aria-hidden="true">🎤</span> on the keyboard and say your idea!</span>
+            <span class="im-dictate-arrow" aria-hidden="true">👇</span>
+          </div>
           <label class="im-type" for="im-text">
             <span class="im-type-label">✏️ My idea</span>
-            <input id="im-text" class="im-text" type="text" maxlength="300" autocomplete="off" placeholder="Say it, tap it, or type it">
+            <input id="im-text" class="im-text" type="text" maxlength="300" autocomplete="off" autocapitalize="sentences" autocorrect="on" spellcheck="true" enterkeyhint="go" placeholder="Say it, tap it, or type it">
           </label>
           <button id="im-make" class="im-btn im-make" type="button">Make it! ✨</button>
         </div>

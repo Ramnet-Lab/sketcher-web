@@ -125,9 +125,11 @@ async function api(page, { health = [200, { ok: true, model: "test", pinRequired
   return { seen, gate, setHealth: (h) => (health = h) };
 }
 
-async function open(page, { pin = null, speech = true } = {}) {
+async function open(page, { pin = null, speech = true, touch = false } = {}) {
   await routeStubs(page);
   await page.addInitScript(fakes, { speech });
+  // A touch screen (like an iPad): an on-screen keyboard with its own dictation key.
+  if (touch) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5 }));
   if (pin) await page.addInitScript((p) => localStorage.setItem("sketcher.pin", p), pin);
   await page.goto("/index.html");
   await expect(page.locator("#gallery .tile")).toHaveCount(22);
@@ -258,11 +260,37 @@ test("Tell me! fills in what was heard", async ({ page }) => {
   await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
 });
 
-test("without speech recognition the microphone button is hidden", async ({ page }) => {
+test("iPad without speech recognition: 🎤 focuses the idea box and points at the keyboard's microphone", async ({ page }) => {
+  const { seen } = await api(page);
+  await open(page, { pin: "1234", speech: false, touch: true });
+  await expect(page.locator("#im-mic")).toBeVisible();
+  await expect(page.locator("#im-text")).toHaveAttribute("enterkeyhint", "go");
+  await expect(page.locator("#im-text")).toHaveAttribute("autocapitalize", "sentences");
+  await expect(page.locator("#im-text")).toHaveAttribute("autocorrect", "on");
+  await page.getByRole("button", { name: "a dog" }).click();
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-text")).toBeFocused();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  await expect(page.locator("#im-dictate-hint")).toContainText("Tap the 🎤 on the keyboard and say your idea!");
+  expect(await spoken(page)).toContain("Tap the microphone on the keyboard and say your idea!");
+
+  // Keyboard dictation types into the box (input events): the emoji choice clears, Make it! is ready.
+  await page.locator("#im-text").fill("A dragon eating pizza");
+  await expect(page.getByRole("button", { name: "a dog" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#im-dictate-hint")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Make it! ✨" })).toBeEnabled();
+  // Go / Enter on the keyboard makes it.
+  await page.locator("#im-text").press("Enter");
+  await expect(page.locator("#im-result")).toBeVisible();
+  expect(seen[0].body).toEqual({ text: "A dragon eating pizza" });
+});
+
+test("desktop without speech recognition: 🎤 just focuses the idea box", async ({ page }) => {
   await api(page);
   await open(page, { pin: "1234", speech: false });
-  await expect(page.locator("#im-make")).toBeVisible();
-  await expect(page.locator("#im-mic")).toBeHidden();
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-text")).toBeFocused();
+  await expect(page.locator("#im-dictate-hint")).toBeHidden();
 });
 
 test("a wrong PIN (401) asks again and retries with the new one", async ({ page }) => {
@@ -342,17 +370,38 @@ test("unreachable API (network error) is asleep too", async ({ page }) => {
   await expect(page.locator("#im-asleep")).toBeVisible();
 });
 
-test("a recogniser whose start() throws hides the microphone button", async ({ page }) => {
+test("a recogniser whose start() throws falls back to keyboard dictation", async ({ page }) => {
   await api(page);
-  await open(page, { pin: "1234" });
+  await open(page, { pin: "1234", touch: true });
   await page.evaluate(() => {
     window.SpeechRecognition.prototype.start = () => {
       throw new Error("not allowed");
     };
   });
   await page.getByRole("button", { name: "🎤 Tell me!" }).click();
-  await expect(page.locator("#im-mic")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Make it! ✨" })).toBeVisible();
+  await expect(page.locator("#im-mic")).toBeVisible();
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await expect(page.locator("#im-text")).toBeFocused();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  // From now on 🎤 goes straight to the keyboard.
+  await page.getByRole("button", { name: "a cat" }).click();
+  await expect(page.locator("#im-dictate-hint")).toBeHidden();
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+});
+
+test("a tablet browser that refuses the microphone falls back to keyboard dictation", async ({ page }) => {
+  await api(page);
+  await open(page, { pin: "1234", touch: true });
+  await page.evaluate(() => {
+    window.SpeechRecognition.prototype.start = function () {
+      setTimeout(() => this.onerror?.({ error: "service-not-allowed" }), 20);
+    };
+  });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  await expect(page.locator("#im-oops")).toBeHidden();
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
 });
 
 test("kid controls are at least 64px tall", async ({ page }) => {
@@ -496,6 +545,8 @@ test("no horizontal overflow in the kid tab at 375, 860, 1180 and 1280 wide", as
       }
       return bad;
     });
+  // With the keyboard dictation hint showing (the biggest ask view).
+  await page.evaluate(() => (document.getElementById("im-dictate-hint").hidden = false));
   for (const width of [375, 860, 1180, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await overflow(), `ask ${width}`).toEqual([]);
@@ -556,6 +607,24 @@ for (const viewport of [
     await expect(page.locator("#im-show-status")).toHaveText("Look! It's on the projector! 🎉");
     await shot(page, "6-sent");
     await page.evaluate(() => scrollTo(0, 0));
+  });
+}
+
+for (const viewport of [
+  { width: 820, height: 1180 },
+  { width: 1180, height: 820 },
+]) {
+  test(`keyboard dictation screenshot ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.skip(!SHOTS, "set IMAGINE_SHOTS to a folder to take screenshots");
+    await page.setViewportSize(viewport);
+    await api(page);
+    await open(page, { pin: "1234", speech: false, touch: true });
+    await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+    await expect(page.locator("#im-dictate-hint")).toBeVisible();
+    await page.waitForTimeout(300);
+    await shot(page, "8-keyboard-hint");
+    await page.locator("#im-text").fill("A dragon eating pizza");
+    await shot(page, "9-dictated");
   });
 }
 

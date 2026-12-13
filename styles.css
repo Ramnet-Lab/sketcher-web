@@ -619,17 +619,17 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
 .im-type-label { font-weight: 800; color: var(--muted); padding-left: 8px; }
 .im-text {
   width: 100%;
-  min-height: 68px;
+  min-height: 80px;
   padding: 0 20px;
   border: 3px solid var(--line);
   border-radius: 22px;
   background: #fff;
-  font-size: 1.7rem;
+  font-size: 1.8rem;
   font-weight: 800;
   text-align: center;
 }
 .im-text::placeholder { color: #8a83a0; font-weight: 700; font-size: 1.3rem; }
-.im-text:focus { border-color: var(--accent); }
+.im-text:focus { border-color: #6d28d9; box-shadow: 0 0 0 4px #ddd6fe; }
 
 .im-make {
   min-height: 100px;
@@ -695,6 +695,30 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 .im-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; width: 100%; }
 .im-show { background: linear-gradient(135deg, #15805a, #117a5e); box-shadow: 0 6px 0 #0c5c44; }
+.im-dictate-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 4px dashed #6d28d9;
+  border-radius: 24px;
+  background: #f3e8ff;
+  color: #3b0764;
+}
+.im-dictate-say { font-size: 1.6rem; font-weight: 900; line-height: 1.3; }
+.im-key {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.7em;
+  margin: 0 4px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 3px 0 #a78bfa, inset 0 0 0 2px #c4b5fd;
+  vertical-align: middle;
+}
+.im-dictate-arrow { font-size: 3rem; line-height: 1; animation: im-bounce 1.2s ease-in-out infinite; }
 .im-save-note { margin: 0; padding: 8px 14px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-ink); font-weight: 700; }
 .pin-dots:focus { outline: none; }
 .im-status { margin: 0; min-height: 1.3em; font-size: 1.5rem; font-weight: 900; }

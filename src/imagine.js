@@ -37,6 +37,20 @@ export const FALLBACK = Object.freeze({
 
 export const EMOJI = Object.freeze({ pin: "🔑", unsafe: "🙂", empty: "🤔", busy: "🐢", error: "🙈", network: "😴" });
 
+/**
+ * How 🎤 Tell me! listens: "recognition" where the browser has SpeechRecognition,
+ * else "keyboard" (focus the idea box so the on-screen keyboard's own dictation
+ * can be used, e.g. iPad browsers such as Bluefy).
+ */
+export function speechMode(win) {
+  return win && (win.SpeechRecognition || win.webkitSpeechRecognition) ? "recognition" : "keyboard";
+}
+
+/** True where an on-screen keyboard (with its dictation key) is likely: touch screens. */
+export function hasOnScreenKeyboard(nav) {
+  return Boolean(nav) && Number(nav.maxTouchPoints) > 0;
+}
+
 /** "a dog" / "a dog and a rocket" / "a dog, a cat and a rocket". */
 export function combineIdeas(phrases) {
   const list = (phrases || []).filter(Boolean);
@@ -182,6 +196,7 @@ export function initImagine(hooks) {
     oopsText: $("im-oops-text"),
     mic: $("im-mic"),
     micLabel: $("im-mic-label"),
+    dictateHint: $("im-dictate-hint"),
     ideas: $("im-ideas"),
     text: $("im-text"),
     make: $("im-make"),
@@ -261,6 +276,7 @@ export function initImagine(hooks) {
     const b = e.target.closest(".im-idea");
     if (!b) return;
     stopListening();
+    showDictateHint(false);
     st.selected = toggleIdea(st.selected, b.dataset.phrase);
     el.text.value = combineIdeas(st.selected);
     renderIdeas();
@@ -268,8 +284,9 @@ export function initImagine(hooks) {
   });
 
   el.text.addEventListener("input", () => {
-    // Typing takes over from the idea buttons and the microphone.
+    // Typing or keyboard dictation takes over from the idea buttons and the microphone.
     if (st.listening) stopListening();
+    if (el.text.value.trim()) showDictateHint(false);
     st.selected = [];
     renderIdeas();
     oops(null, "");
@@ -277,7 +294,23 @@ export function initImagine(hooks) {
 
   // ----- speech -----
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  el.mic.hidden = !Recognition;
+  // Without working recognition, 🎤 uses the keyboard's own dictation instead.
+  st.keyboard = speechMode(window) === "keyboard";
+
+  function showDictateHint(yes) {
+    el.dictateHint.hidden = !yes;
+  }
+
+  /** Focus the idea box (opens the on-screen keyboard; must run inside the tap) and point at its 🎤. */
+  function useKeyboardDictation() {
+    st.keyboard = true;
+    oops(null, "");
+    el.text.focus();
+    if (hasOnScreenKeyboard(navigator)) {
+      showDictateHint(true);
+      say("Tap the microphone on the keyboard and say your idea!");
+    }
+  }
 
   function renderMic() {
     el.mic.classList.toggle("is-listening", Boolean(st.listening));
@@ -303,12 +336,16 @@ export function initImagine(hooks) {
       st.listening.stop();
       return;
     }
+    if (st.keyboard) {
+      useKeyboardDictation();
+      return;
+    }
     oops(null, "");
     let rec;
     try {
       rec = new Recognition();
     } catch {
-      el.mic.hidden = true;
+      useKeyboardDictation();
       return;
     }
     rec.lang = "en-US";
@@ -327,7 +364,11 @@ export function initImagine(hooks) {
     };
     rec.onerror = (e) => {
       if (st.listening !== rec) return;
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      if ((e.error === "not-allowed" || e.error === "service-not-allowed") && hasOnScreenKeyboard(navigator)) {
+        // A tablet browser that won't listen: use the keyboard's dictation from now on.
+        stopListening();
+        useKeyboardDictation();
+      } else if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         oops("error", "I can't hear you. Ask a grown-up to let me use the microphone.");
       } else if (e.error === "no-speech") {
         oops("empty", "I didn't hear anything. Press the microphone and talk!");
@@ -346,10 +387,10 @@ export function initImagine(hooks) {
     try {
       rec.start();
     } catch {
-      // This browser has the name but can't listen (e.g. some iPad browsers): hide the button.
+      // This browser has the name but can't listen (e.g. some iPad browsers).
       st.listening = null;
       renderMic();
-      el.mic.hidden = true;
+      useKeyboardDictation();
     }
   });
 
@@ -422,6 +463,7 @@ export function initImagine(hooks) {
     }
     oops(null, "");
     stopListening();
+    showDictateHint(false);
     let pin = currentPin();
     if (st.health.pinRequired && !pin) {
       pin = await askPin();
@@ -495,6 +537,7 @@ export function initImagine(hooks) {
 
   el.again.addEventListener("click", () => {
     if (st.showing) return;
+    showDictateHint(false);
     el.text.value = "";
     st.selected = [];
     renderIdeas();

@@ -8,6 +8,8 @@ import {
   cleanPin,
   cleanText,
   combineIdeas,
+  hasOnScreenKeyboard,
+  speechMode,
   readHealth,
   readResult,
   requestPicture,
@@ -118,4 +120,18 @@ test("checkHealth: awake, asleep on a 404 page, asleep when unreachable", async 
   assert.deepEqual(await checkHealth({ fetchFn: reply(200, { ok: true, pinRequired: true }) }), { awake: true, pinRequired: true });
   assert.equal((await checkHealth({ fetchFn: reply(404) })).awake, false);
   assert.equal((await checkHealth({ fetchFn: async () => { throw new TypeError("x"); } })).awake, false);
+});
+
+test("speechMode: recognition where the browser has it, else the keyboard's dictation", () => {
+  assert.equal(speechMode({ SpeechRecognition: class {} }), "recognition");
+  assert.equal(speechMode({ webkitSpeechRecognition: class {} }), "recognition");
+  assert.equal(speechMode({}), "keyboard");
+  assert.equal(speechMode(undefined), "keyboard");
+});
+
+test("hasOnScreenKeyboard: touch screens only", () => {
+  assert.equal(hasOnScreenKeyboard({ maxTouchPoints: 5 }), true);
+  assert.equal(hasOnScreenKeyboard({ maxTouchPoints: 0 }), false);
+  assert.equal(hasOnScreenKeyboard({}), false);
+  assert.equal(hasOnScreenKeyboard(null), false);
 });
