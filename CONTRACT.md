@@ -45,3 +45,27 @@ Every uploaded "My picture" is kept in this browser so it never has to be upload
 
 ## UI (index.html, src/app.js, src/image-tools.js, styles.css)
 Imports only the functions above. Connection: on load, if Web Bluetooth is supported and the user has not pressed Disconnect (localStorage `sketcher.noAutoConnect`), calls `reconnect({ deviceId })` with the id saved in localStorage `sketcher.deviceId` after the last successful manual connect; the header pill shows "Reconnecting…" / "Looking for projector…" and the button reads "Cancel" (same as Disconnect) until connected. Pressing Connect clears `sketcher.noAutoConnect`. Without `getDevices`, a dismissible hint (`#auto-hint`, dismissal kept in `sketcher.autoHintDismissed`) names chrome://flags/#enable-web-bluetooth-new-permissions-backend, shown after a manual connect or on load when a device id is remembered. After the first saved picture of a visit, `navigator.storage.persist()` is called once, only where `navigator.bluetooth` exists (avoids Firefox's prompt). My picture: every upload is saved automatically (an upload of an already saved file reuses that record and its settings); clicking a saved picture loads it with its settings; settings changes are written about 500 ms after the last change, with a fresh thumbnail.
+
+## Picture maker API (`/api/*`, added 2026-12-13)
+
+Served same-origin: nginx (the `sketcher-web` container on Unraid, port 8420) proxies
+`/api/` to the `sketcher-imagine` service. The browser never talks to ComfyUI or Ollama.
+
+### `GET /api/health`
+`200 {"ok": true, "model": "<checkpoint name>", "pinRequired": true}`
+
+### `POST /api/imagine`
+Request headers: `Content-Type: application/json`, `X-Sketcher-PIN: <pin>`.
+Body: `{"text": "<what the child said or typed, max 300 chars>"}`.
+
+Responses (always JSON):
+- `200 {"ok": true, "image": "data:image/png;base64,...", "title": "a happy dinosaur", "ms": 4200}`
+  The image is a 640x512 (5:4, same shape as the projector's 160x128) black-and-white
+  coloring-page line drawing on a white background.
+- `401 {"ok": false, "reason": "pin", "message": "..."}`: PIN missing or wrong.
+- `422 {"ok": false, "reason": "unsafe", "message": "<kid-friendly redirect, e.g. Let's draw something else! How about a puppy?>"}`
+- `422 {"ok": false, "reason": "empty", "message": "..."}`: nothing usable in the text.
+- `429 {"ok": false, "reason": "busy", "message": "..."}`: another picture is being made, or rate limited.
+- `5xx {"ok": false, "reason": "error", "message": "..."}`
+
+Every `message` is short, friendly text that can be shown to a six-year-old as-is.
