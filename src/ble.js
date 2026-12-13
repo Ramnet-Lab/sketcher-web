@@ -9,10 +9,12 @@ const DONE_TIMEOUT_MS = 500;
 const STALL_LINES = 3;
 
 // Ways to push each 320-byte scanline over the link. Which one a given
-// projector and browser accept is found by trying; "safe" is the default.
+// projector and browser accept is found by trying. "line" is the default: it
+// was confirmed on real hardware (2026-12-13, Chrome on macOS); 20-byte
+// packets come out garbled.
 export const TRANSFER_MODES = Object.freeze([
-  { id: "safe", label: "Safe: 20-byte packets, confirmed", chunkSize: 20, withResponse: true },
-  { id: "line", label: "Whole line, confirmed", chunkSize: 320, withResponse: true },
+  { id: "line", label: "Whole line, confirmed (recommended)", chunkSize: 320, withResponse: true },
+  { id: "safe", label: "20-byte packets, confirmed", chunkSize: 20, withResponse: true },
   { id: "80-resp", label: "80-byte packets, confirmed", chunkSize: 80, withResponse: true },
   { id: "80-fast", label: "80-byte packets, fast", chunkSize: 80, withResponse: false },
   { id: "20-fast", label: "20-byte packets, fast", chunkSize: 20, withResponse: false },
@@ -224,7 +226,7 @@ export class Sketcher extends EventTarget {
     return result;
   }
 
-  async sendImage(imageData, { onProgress, mode: modeId = "safe" } = {}) {
+  async sendImage(imageData, { onProgress, mode: modeId = "line" } = {}) {
     if (imageData?.width !== WIDTH || imageData?.height !== HEIGHT) {
       throw new RangeError("Expected a 160×128 ImageData.");
     }

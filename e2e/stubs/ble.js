@@ -1,8 +1,8 @@
 // Test stub for src/ble.js (served by Playwright route interception).
 // Talks to navigator.bluetooth so the e2e mock decides what "hardware" does.
 export const TRANSFER_MODES = [
-  { id: "safe", label: "Safe: 20-byte packets, confirmed", chunkSize: 20, withResponse: true },
-  { id: "line", label: "Whole line, confirmed", chunkSize: 320, withResponse: true },
+  { id: "line", label: "Whole line, confirmed (recommended)", chunkSize: 320, withResponse: true },
+  { id: "safe", label: "20-byte packets, confirmed", chunkSize: 20, withResponse: true },
   { id: "80-resp", label: "80-byte packets, confirmed", chunkSize: 80, withResponse: true },
   { id: "80-fast", label: "80-byte packets, fast", chunkSize: 80, withResponse: false },
   { id: "20-fast", label: "20-byte packets, fast", chunkSize: 20, withResponse: false },
@@ -44,7 +44,7 @@ export class Sketcher extends EventTarget {
     this.#device?.gatt.disconnect();
   }
 
-  async sendImage(imageData, { onProgress, mode = "safe" } = {}) {
+  async sendImage(imageData, { onProgress, mode = "line" } = {}) {
     if (!(imageData instanceof ImageData)) throw new Error("not ImageData");
     if (imageData.width !== 160 || imageData.height !== 128) throw new Error("bad size");
     if (!TRANSFER_MODES.some((m) => m.id === mode)) throw new RangeError(`Unknown transfer mode "${mode}".`);

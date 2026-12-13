@@ -256,10 +256,10 @@ test("troubleshooting: mode choice is saved, passed to sendImage, and the log fi
   await box.locator("summary").click();
   const select = page.locator("#transfer-mode");
   await expect(select).toBeVisible();
-  await expect(select).toHaveValue("safe");
+  await expect(select).toHaveValue("line");
   await expect(select.locator("option")).toHaveText([
-    "Safe: 20-byte packets, confirmed",
-    "Whole line, confirmed",
+    "Whole line, confirmed (recommended)",
+    "20-byte packets, confirmed",
     "80-byte packets, confirmed",
     "80-byte packets, fast",
     "20-byte packets, fast",
@@ -289,6 +289,13 @@ test("troubleshooting: mode choice is saved, passed to sendImage, and the log fi
   await page.locator("#troubleshoot summary").click();
   await page.locator("#log-clear").click();
   await expect(page.locator("#log-box")).toHaveText("");
+});
+
+test("saved safe mode migrates to line", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("sketcher.transferMode", "safe"));
+  await open(page);
+  await expect(page.locator("#transfer-mode")).toHaveValue("line");
+  expect(await page.evaluate(() => localStorage.getItem("sketcher.transferMode"))).toBe("line");
 });
 
 test("send error is shown inline", async ({ page }) => {

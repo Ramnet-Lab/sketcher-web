@@ -12,14 +12,14 @@ Plain ES modules, no build step, no runtime dependencies. Browser code only uses
 ## src/ble.js (Web Bluetooth)
 - `isSupported()` returns boolean
 - `TRANSFER_MODES`: ordered, frozen array of `{ id, label, chunkSize, withResponse }`, how each 320-byte scanline is written. First entry is the default.
-  - `"safe"`: 20-byte chunks, `writeValueWithResponse`
-  - `"line"`: whole 320-byte line in one `writeValueWithResponse` (long write)
+  - `"line"`: whole 320-byte line in one `writeValueWithResponse` (long write); the default, confirmed on real hardware
+  - `"safe"`: 20-byte chunks, `writeValueWithResponse` (garbled picture on the real projector)
   - `"80-resp"`: 80-byte chunks, `writeValueWithResponse`
   - `"80-fast"`: 80-byte chunks, `writeValueWithoutResponse`
   - `"20-fast"`: 20-byte chunks, `writeValueWithoutResponse`
 - `class Sketcher extends EventTarget`
   - `async connect()`, `disconnect()`, `get connected`
-  - `async sendImage(imageData, { onProgress, mode = "safe" } = {})`: `imageData` is a 160x128 `ImageData`; `onProgress(linesSent, 128)`; `mode` is a `TRANSFER_MODES` id (unknown id rejects with `RangeError`). If the characteristic lacks the requested write property, the other write type is used and logged. Resolves to `{ mode, lines: 128, timeouts, ms }` where `timeouts` counts lines with no OK within 2 s. If lines 1 to 3 all time out, rejects with an Error saying the projector is not acknowledging data in this mode and to try another mode in Troubleshooting; the connection stays open. Any other failure disconnects.
+  - `async sendImage(imageData, { onProgress, mode = "line" } = {})`: `imageData` is a 160x128 `ImageData`; `onProgress(linesSent, 128)`; `mode` is a `TRANSFER_MODES` id (unknown id rejects with `RangeError`). If the characteristic lacks the requested write property, the other write type is used and logged. Resolves to `{ mode, lines: 128, timeouts, ms }` where `timeouts` counts lines with no OK within 2 s. If lines 1 to 3 all time out, rejects with an Error saying the projector is not acknowledging data in this mode and to try another mode in Troubleshooting; the connection stays open. Any other failure disconnects.
   - `async setBrightness(n)`, `async nextStep()`, `async prevStep()`, `async exercise(id)`, `async getVersion()`
   - events: `"disconnect"`, `"button"` (`detail: { action }`), `"notify"` (`detail: { text }`), `"log"` (`detail: { text }`: device name and characteristic uuid + properties after connect, every notification, write errors, line timeouts, start and end of each transfer)
 

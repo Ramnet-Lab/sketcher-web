@@ -119,6 +119,11 @@ function savedMode() {
   let id = null;
   try {
     id = localStorage.getItem(MODE_KEY);
+    // One-time migration: "safe" used to be the default and shows garbled pictures.
+    if (id === "safe") {
+      id = "line";
+      localStorage.setItem(MODE_KEY, id);
+    }
   } catch {
     // Storage can be blocked; the default mode is fine then.
   }

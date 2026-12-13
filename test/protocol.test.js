@@ -328,10 +328,10 @@ function autoAck(channel) {
   };
 }
 
-test("transfer modes are ordered presets with safe first", () => {
+test("transfer modes are ordered presets with line first", () => {
   assert.deepEqual(TRANSFER_MODES.map(m => [m.id, m.chunkSize, m.withResponse]), [
-    ["safe", 20, true],
     ["line", 320, true],
+    ["safe", 20, true],
     ["80-resp", 80, true],
     ["80-fast", 80, false],
     ["20-fast", 20, false],
@@ -357,10 +357,10 @@ test("each mode writes its chunk size with its write type and returns a summary"
     assert.ok(data.every(w => w.bytes.length === mode.chunkSize), mode.id);
     assert.ok(data.every(w => w.mode === (mode.withResponse ? "with" : "without")), mode.id);
   }
-  // No mode argument means the safe mode.
+  // No mode argument means the line mode.
   channel.writes = [];
-  assert.equal((await sketcher.sendImage(image())).mode, "safe");
-  assert.ok(channel.writes.slice(1).every(w => w.mode === "with" && w.bytes.length === 20));
+  assert.equal((await sketcher.sendImage(image())).mode, "line");
+  assert.ok(channel.writes.slice(1).every(w => w.mode === "with" && w.bytes.length === 320));
   await assert.rejects(sketcher.sendImage(image(), { mode: "warp" }), RangeError);
 });
 
