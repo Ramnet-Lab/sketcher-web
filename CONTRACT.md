@@ -28,5 +28,15 @@ Plain ES modules, no build step, no runtime dependencies. Browser code only uses
 - `async renderDrawing(entry, stepIndex = null)` returns a 160x128 `ImageData`. Black lines on white. For step drawings with `stepIndex`, earlier strokes black and the new step's strokes red; `null` = whole drawing.
 - `stepCount(entry)`
 
+## src/saved-pictures.js (IndexedDB db "sketcher", store "pictures")
+Every uploaded "My picture" is kept in this browser so it never has to be uploaded again.
+- Record: `{ id, name, createdAt, updatedAt, blob, thumb, settings, hash, fileKey }`. `blob` is the decoded source (longest side capped at 2048) re-encoded as PNG (transparency, or longest side <= 512) or JPEG at 0.92. `thumb` is a PNG data URL of the processed 160x128 preview. `settings` is `{ style: "line" | "color" | "bw" | "outline", level: 10..245 (raw slider value), bold, fit: "fit" | "crop", invert }`. `hash` is the SHA-256 hex of the uploaded file bytes ("" without crypto.subtle); `fileKey` is name + size + lastModified.
+- Pure (Node-testable): `normalizeSettings(s)`, `sameSettings(a, b)`, `fileKey(file)`, `hasTransparency(rgbaData)`, `pickFormat({ width, height, transparent })` returns `{ type, quality }`, `newestFirst(records)`, `DEFAULT_SETTINGS`, `STYLES`, `FITS`, `LEVEL_MIN`, `LEVEL_MAX`
+- `async contentHash(file)` hex SHA-256 or ""
+- `async listPictures()` newest first; `async getPicture(id)` record or null; `async findPicture({ hash, fileKey })` an existing copy of the same file or null
+- `async savePicture({ name, blob, thumb, settings, hash, fileKey })` resolves to the id; if the same file is already saved (same hash or same fileKey) nothing is written and the existing id is returned
+- `async updateSettings(id, settings, thumb)` (missing id is ignored), `async deletePicture(id)`
+- Storage functions reject with an Error when IndexedDB is unavailable, blocked or full (`QuotaExceededError`); the UI shows that inline and keeps working without saving.
+
 ## UI (index.html, src/app.js, src/image-tools.js, styles.css)
-Imports only the functions above.
+Imports only the functions above. My picture: every upload is saved automatically (an upload of an already saved file reuses that record and its settings); clicking a saved picture loads it with its settings; settings changes are written about 500 ms after the last change, with a fresh thumbnail.

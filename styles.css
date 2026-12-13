@@ -462,6 +462,51 @@ input[type="range"]:disabled { cursor: not-allowed; opacity: 0.5; }
 .dropzone-text strong { color: var(--ink); font-size: 1.2rem; }
 .dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
+.saved { margin-top: 18px; }
+.saved-title { margin: 0 0 8px; font-size: 1rem; font-weight: 800; color: var(--muted); }
+.saved-note { margin: 6px 2px 0; font-size: 0.85rem; color: var(--muted); }
+.saved-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+@media (max-width: 420px) {
+  .saved-grid { grid-template-columns: 1fr 1fr; }
+}
+.saved-grid > li { position: relative; min-width: 0; }
+.saved-tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 160 / 128;
+  image-rendering: pixelated;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.saved-tile:disabled { opacity: 0.6; cursor: not-allowed; }
+.saved-delete {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.saved-delete:hover:not(:disabled) { color: #fff; background: var(--primary-btn); border-color: var(--primary-btn); }
+.saved-delete:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.saved-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+
 .option-group { margin: 18px 0 0; padding: 0; border: 0; }
 .option-group legend { padding: 0; margin-bottom: 8px; font-weight: 800; color: var(--muted); }
 

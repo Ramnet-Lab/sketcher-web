@@ -479,3 +479,172 @@ for (const [name, viewport] of [
     await page.screenshot({ path: testInfo.outputPath(`${name}-mine.png`), fullPage: true });
   });
 }
+
+// ---------- saved pictures ----------
+
+/** What IndexedDB holds (call only once the app has saved something). */
+const savedRecords = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open("sketcher");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          const q = db.transaction("pictures").objectStore("pictures").getAll();
+          q.onerror = () => reject(q.error);
+          q.onsuccess = () => {
+            db.close();
+            resolve(q.result.map((r) => ({ name: r.name, settings: r.settings, type: r.blob.type, thumb: r.thumb.slice(0, 22) })));
+          };
+        };
+      }),
+  );
+
+/** FNV-1a of the preview pixels, to compare two previews. */
+const previewSig = (page) =>
+  page.evaluate(() => {
+    const d = document.getElementById("preview").getContext("2d").getImageData(0, 0, 160, 128).data;
+    let h = 2166136261;
+    for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d[i], 16777619);
+    return h >>> 0;
+  });
+
+const savedTiles = (page) => page.locator("#saved-grid .saved-tile");
+
+async function reopenMine(page) {
+  await page.reload();
+  await expect(page.locator("#gallery .tile")).toHaveCount(22);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+}
+
+test("saved pictures: upload is saved, survives a reload, and restores its settings", async ({ page }) => {
+  await open(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await expect(page.locator("#saved-empty")).toBeVisible();
+  await expect(page.locator(".saved")).toContainText("Saved in this browser");
+  await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: await makePng(page) });
+  await expect(savedTiles(page)).toHaveCount(1);
+  await expect(savedTiles(page).first()).toHaveText("sunny.png");
+  await expect(savedTiles(page).first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#saved-empty")).toBeHidden();
+  let [rec] = await savedRecords(page);
+  expect(rec.type).toBe("image/png"); // small picture: stored losslessly
+  expect(rec.thumb).toBe("data:image/png;base64,");
+  expect(rec.settings).toEqual({ style: "line", level: 128, bold: false, fit: "fit", invert: false });
+
+  await page.locator("label", { hasText: "Fill and crop" }).click();
+  await page.locator("label", { hasText: "Black & white" }).click();
+  await page.locator("#level").fill("60");
+  await expect
+    .poll(async () => (await savedRecords(page))[0].settings)
+    .toEqual({ style: "bw", level: 60, bold: false, fit: "crop", invert: false });
+  const bwSig = await previewSig(page);
+  const thumbSrc = await savedTiles(page).locator("img").getAttribute("src");
+
+  await reopenMine(page);
+  await expect(savedTiles(page)).toHaveCount(1);
+  expect(await savedTiles(page).locator("img").getAttribute("src")).toBe(thumbSrc);
+  await expect(page.locator("#preview-empty")).toBeVisible();
+  await savedTiles(page).first().click();
+  await expect(page.locator("#preview-caption")).toHaveText("sunny.png");
+  await expect(page.locator('input[name="mode"][value="bw"]')).toBeChecked();
+  await expect(page.locator('input[name="placement"][value="crop"]')).toBeChecked();
+  await expect(page.locator("#level")).toHaveValue("60");
+  await expect(page.locator("#level-label")).toHaveText("Darkness");
+  await expect.poll(() => previewSig(page)).toBe(bwSig);
+
+  // Line strength change is remembered too.
+  await page.locator("label", { hasText: "Line drawing" }).click();
+  await page.locator("#level").fill("200");
+  await page.locator("label", { hasText: "Bold lines" }).click();
+  await expect
+    .poll(async () => (await savedRecords(page))[0].settings)
+    .toEqual({ style: "line", level: 200, bold: true, fit: "crop", invert: false });
+  const lineSig = await previewSig(page);
+
+  await reopenMine(page);
+  await connect(page);
+  await savedTiles(page).first().click();
+  await expect(page.locator('input[name="mode"][value="line"]')).toBeChecked();
+  await expect(page.locator("#level")).toHaveValue("200");
+  await expect(page.locator("#bold")).toBeChecked();
+  await expect(page.locator("#level-label")).toHaveText("Line strength");
+  await expect.poll(() => previewSig(page)).toBe(lineSig);
+  [rec] = await savedRecords(page);
+  expect(rec.settings.level).toBe(200);
+
+  // What is sent is still exactly the preview.
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#progress-text")).toHaveText(SENT);
+  const same = await page.evaluate(() => {
+    const a = document.getElementById("preview").getContext("2d").getImageData(0, 0, 160, 128).data;
+    const b = window.__lastSentImage.data;
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  });
+  expect(same).toBe(true);
+});
+
+test("saved pictures: same file again is not duplicated; delete asks and removes", async ({ page }) => {
+  await open(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  const sunny = await makePng(page);
+  await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: sunny });
+  await expect(savedTiles(page)).toHaveCount(1);
+  await page.locator("label", { hasText: "Outline" }).click();
+  await expect.poll(async () => (await savedRecords(page))[0].settings.style).toBe("outline");
+
+  // A second, big picture is stored as JPEG, newest first.
+  await page.locator("#file-input").setInputFiles({ name: "lines.png", mimeType: "image/png", buffer: await makeLinePng(page) });
+  await expect(savedTiles(page)).toHaveCount(2);
+  await expect(savedTiles(page)).toHaveText(["lines.png", "sunny.png"]);
+  await page.locator("label", { hasText: "Color" }).click();
+  await expect
+    .poll(async () => (await savedRecords(page)).find((r) => r.name === "lines.png").settings.style)
+    .toBe("color");
+  expect((await savedRecords(page)).find((r) => r.name === "lines.png").type).toBe("image/jpeg");
+
+  // Same file again: reuses the saved one and its settings.
+  await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: sunny });
+  await expect(page.locator("#preview-caption")).toHaveText("sunny.png");
+  await expect(page.locator('input[name="mode"][value="outline"]')).toBeChecked();
+  await expect(page.locator('#saved-grid .saved-tile[aria-pressed="true"]')).toHaveText("sunny.png");
+  await page.waitForTimeout(300);
+  await expect(savedTiles(page)).toHaveCount(2);
+  expect(await savedRecords(page)).toHaveLength(2);
+
+  // Delete asks first; saying no keeps it.
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Delete sunny.png" }).click();
+  await expect(savedTiles(page)).toHaveCount(2);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete sunny.png" }).click();
+  await expect(savedTiles(page)).toHaveText(["lines.png"]);
+
+  await reopenMine(page);
+  await expect(savedTiles(page)).toHaveText(["lines.png"]);
+  expect((await savedRecords(page)).map((r) => r.name)).toEqual(["lines.png"]);
+});
+
+test("saved pictures: phone width shows the grid without overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await open(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await page.locator("#file-input").setInputFiles({ name: "a-very-long-picture-name-from-a-phone-camera.png", mimeType: "image/png", buffer: await makePng(page) });
+  await expect(savedTiles(page)).toHaveCount(1);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.getByRole("button", { name: /^Delete / })).toBeVisible();
+});
+
+test("saved pictures: without IndexedDB the picture still works and a note says why", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "indexedDB", { configurable: true, value: undefined }));
+  await open(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await expect(page.locator("#saved-error")).toContainText("Saved pictures don't work in this browser");
+  await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: await makePng(page) });
+  await expect(page.locator("#preview-caption")).toHaveText("sunny.png");
+  await expect(page.locator("#saved-error")).toContainText("Couldn't save this picture");
+  await expect(page.locator("#upload-error")).toBeHidden();
+  await expect(savedTiles(page)).toHaveCount(0);
+});

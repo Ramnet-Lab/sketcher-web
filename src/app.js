@@ -10,6 +10,20 @@ import {
   TARGET_WIDTH as W,
   TARGET_HEIGHT as H,
 } from "./image-tools.js";
+import {
+  contentHash,
+  deletePicture,
+  fileKey,
+  findPicture,
+  getPicture,
+  hasTransparency,
+  listPictures,
+  normalizeSettings,
+  pickFormat,
+  sameSettings,
+  savePicture,
+  updateSettings,
+} from "./saved-pictures.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -48,6 +62,9 @@ const el = {
   boldRow: $("bold-row"),
   bold: $("bold"),
   uploadError: $("upload-error"),
+  savedGrid: $("saved-grid"),
+  savedEmpty: $("saved-empty"),
+  savedError: $("saved-error"),
   transferMode: $("transfer-mode"),
   logBox: $("log-box"),
   logCopy: $("log-copy"),
@@ -73,7 +90,8 @@ const state = {
   pending: null,
   // "My picture": decoded source pixels, the resampled picture for the current
   // placement (kept so slider moves only re-threshold), and the processed 160x128 image.
-  mine: { source: null, name: "", image: null, down: null, downHow: null },
+  // savedId: the "Saved pictures" record this picture belongs to (null while not saved).
+  mine: { source: null, name: "", image: null, down: null, downHow: null, savedId: null },
   uploadToken: 0,
   entries: [],
   entryById: new Map(),
@@ -310,6 +328,7 @@ function renderControls() {
   el.stepWhole.disabled = busy;
 
   for (const input of el.panelMine.querySelectorAll("input")) input.disabled = busy;
+  for (const b of el.savedGrid.querySelectorAll("button")) b.disabled = busy;
   el.dropzone.classList.toggle("is-disabled", busy);
   el.gallery.classList.toggle("is-disabled", busy);
   el.search.disabled = busy;
@@ -667,23 +686,229 @@ function rebuildMine() {
   previewChanged();
 }
 
+/** The My picture controls as saved-picture settings. */
+function readSettings() {
+  const o = readOptions();
+  return normalizeSettings({ style: o.mode, level: Number(el.level.value), bold: o.bold, fit: o.how, invert: o.invert });
+}
+
+/** Put saved settings back into the My picture controls. */
+function applySettings(settings) {
+  const s = normalizeSettings(settings);
+  el.panelMine.querySelector(`input[name="placement"][value="${s.fit}"]`).checked = true;
+  el.panelMine.querySelector(`input[name="mode"][value="${s.style}"]`).checked = true;
+  el.level.value = String(s.level);
+  el.bold.checked = s.bold;
+  el.invert.checked = s.invert;
+}
+
+/** Make a decoded picture the current one and draw it. */
+function showMine(source, name, savedId, settings) {
+  state.mine.source = source;
+  state.mine.down = null;
+  state.mine.name = name;
+  state.mine.savedId = savedId;
+  if (settings) applySettings(settings);
+  setTab("mine");
+  rebuildMine();
+  markSaved();
+}
+
 async function useFile(file) {
   // Only the newest picture counts: a slow decode of an earlier, bigger
   // photo must not replace it or switch tabs afterwards.
   const token = ++state.uploadToken;
   setError(el.uploadError, "");
+  flushPersist();
   try {
-    const source = toPixels(await decodeImage(file));
+    const [bitmap, hash] = await Promise.all([decodeImage(file), contentHash(file)]);
+    const source = toPixels(bitmap);
     if (token !== state.uploadToken) return;
-    state.mine.source = source;
-    state.mine.down = null;
-    state.mine.name = file.name || "Pasted picture";
-    setTab("mine");
-    rebuildMine();
+    const key = fileKey(file);
+    // The same file again: reuse its saved copy and settings instead of a duplicate.
+    const existing = await findPicture({ hash, fileKey: key }).catch(() => null);
+    if (token !== state.uploadToken) return;
+    if (existing) {
+      showMine(source, existing.name, existing.id, existing.settings);
+      return;
+    }
+    showMine(source, file.name || "Pasted picture", null, null);
+    saveCurrent(token, { hash, fileKey: key });
   } catch (err) {
     if (token !== state.uploadToken) return;
     setError(el.uploadError, `Couldn't open that picture: ${friendlyError(err)}`);
   }
+}
+
+// ---------- saved pictures ----------
+
+const PERSIST_DELAY = 500;
+// Settings change waiting to be written: { id, image, settings, timer }.
+let persist = null;
+
+function storageMessage(err, what = "save this picture") {
+  const full = err && err.name === "QuotaExceededError";
+  return full
+    ? `Couldn't ${what}: this browser's storage is full. Delete some saved pictures to make room. The picture still works for now.`
+    : `Couldn't ${what} in this browser (${friendlyError(err)}). The picture still works for now.`;
+}
+
+/** A small PNG data URL of a 160x128 picture, for the saved grid. */
+function thumbOf(image) {
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  c.getContext("2d").putImageData(toImageData(image), 0, 0);
+  return c.toDataURL("image/png");
+}
+
+/** The decoded (size-capped) source pixels as a PNG or JPEG blob. */
+function encodeSource(source) {
+  const { type, quality } = pickFormat({
+    width: source.width,
+    height: source.height,
+    transparent: hasTransparency(source.data),
+  });
+  const c = document.createElement("canvas");
+  c.width = source.width;
+  c.height = source.height;
+  c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(source.data), source.width, source.height), 0, 0);
+  return new Promise((resolve, reject) => {
+    c.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("the picture couldn't be packed"))), type, quality);
+  });
+}
+
+/** Save the picture that was just uploaded. Settings changed meanwhile are written afterwards. */
+async function saveCurrent(token, ids) {
+  const settings = readSettings();
+  const thumb = thumbOf(state.mine.image);
+  const name = state.mine.name;
+  try {
+    const blob = await encodeSource(state.mine.source);
+    const id = await savePicture({ name, blob, thumb, settings, ...ids });
+    setError(el.savedError, "");
+    if (token === state.uploadToken) {
+      state.mine.savedId = id;
+      if (!sameSettings(settings, readSettings())) schedulePersist();
+    }
+    await refreshSaved();
+  } catch (err) {
+    setError(el.savedError, storageMessage(err));
+  }
+}
+
+function schedulePersist() {
+  const id = state.mine.savedId;
+  if (!id || !state.mine.image) return;
+  if (persist) clearTimeout(persist.timer);
+  persist = { id, image: state.mine.image, settings: readSettings() };
+  persist.timer = setTimeout(flushPersist, PERSIST_DELAY);
+}
+
+/** Write a waiting settings change now (before another picture takes over). */
+function flushPersist() {
+  if (!persist) return;
+  const { id, image, settings, timer } = persist;
+  persist = null;
+  clearTimeout(timer);
+  const thumb = thumbOf(image);
+  updateSettings(id, settings, thumb)
+    .then(() => {
+      const img = el.savedGrid.querySelector(`.saved-tile[data-id="${CSS.escape(id)}"] img`);
+      if (img) img.src = thumb;
+    })
+    .catch((err) => setError(el.savedError, storageMessage(err, "remember these settings")));
+}
+
+function onMineSettingsChanged() {
+  rebuildMine();
+  schedulePersist();
+}
+
+function markSaved() {
+  for (const b of el.savedGrid.querySelectorAll(".saved-tile")) {
+    b.setAttribute("aria-pressed", String(b.dataset.id === state.mine.savedId));
+  }
+}
+
+function renderSaved(records) {
+  const frag = document.createDocumentFragment();
+  for (const rec of records) {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tile saved-tile";
+    btn.dataset.id = rec.id;
+    btn.disabled = state.sending;
+    const img = document.createElement("img");
+    img.alt = "";
+    img.width = W;
+    img.height = H;
+    if (rec.thumb) img.src = rec.thumb;
+    const title = document.createElement("span");
+    title.className = "tile-title";
+    title.textContent = rec.name;
+    btn.append(img, title);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "saved-delete";
+    del.dataset.deleteId = rec.id;
+    del.dataset.name = rec.name;
+    del.setAttribute("aria-label", `Delete ${rec.name}`);
+    del.title = "Delete";
+    del.textContent = "✕";
+    del.disabled = state.sending;
+    li.append(btn, del);
+    frag.append(li);
+  }
+  el.savedGrid.replaceChildren(frag);
+  show(el.savedEmpty, records.length === 0);
+  markSaved();
+}
+
+async function refreshSaved() {
+  try {
+    renderSaved(await listPictures());
+  } catch (err) {
+    show(el.savedEmpty, false);
+    setError(el.savedError, `Saved pictures don't work in this browser (${friendlyError(err)}). You can still use pictures, they just won't be kept.`);
+  }
+}
+
+async function loadSaved(id) {
+  const token = ++state.uploadToken;
+  setError(el.uploadError, "");
+  flushPersist();
+  try {
+    const rec = await getPicture(id);
+    if (token !== state.uploadToken) return;
+    if (!rec) {
+      await refreshSaved();
+      return;
+    }
+    const source = toPixels(await decodeImage(rec.blob));
+    if (token !== state.uploadToken) return;
+    showMine(source, rec.name, rec.id, rec.settings);
+  } catch (err) {
+    if (token !== state.uploadToken) return;
+    setError(el.uploadError, `Couldn't open that saved picture: ${friendlyError(err)}`);
+  }
+}
+
+async function removeSaved(id, name) {
+  if (!confirm(`Delete "${name}" from your saved pictures?`)) return;
+  if (persist && persist.id === id) {
+    clearTimeout(persist.timer);
+    persist = null;
+  }
+  try {
+    await deletePicture(id);
+    if (state.mine.savedId === id) state.mine.savedId = null;
+    setError(el.savedError, "");
+  } catch (err) {
+    setError(el.savedError, `Couldn't delete that picture: ${friendlyError(err)}`);
+  }
+  await refreshSaved();
 }
 
 // ---------- tabs ----------
@@ -757,9 +982,21 @@ function wire() {
     useFile(item.getAsFile());
   });
   el.panelMine.addEventListener("change", (e) => {
-    if (e.target.matches('input[name="placement"], input[name="mode"], #invert, #bold, #level')) rebuildMine();
+    if (e.target.matches('input[name="placement"], input[name="mode"], #invert, #bold, #level')) onMineSettingsChanged();
   });
-  el.level.addEventListener("input", rebuildMine);
+  el.level.addEventListener("input", onMineSettingsChanged);
+  el.savedGrid.addEventListener("click", (e) => {
+    if (state.sending) return;
+    const del = e.target.closest("button[data-delete-id]");
+    if (del) {
+      removeSaved(del.dataset.deleteId, del.dataset.name);
+      return;
+    }
+    const tile = e.target.closest(".saved-tile");
+    if (tile) loadSaved(tile.dataset.id);
+  });
+  // Leaving the page: write a settings change that is still waiting.
+  window.addEventListener("pagehide", flushPersist);
 }
 
 function init() {
@@ -771,6 +1008,7 @@ function init() {
   renderPreview();
   rebuildMine();
   initGallery();
+  refreshSaved();
 }
 
 init();
