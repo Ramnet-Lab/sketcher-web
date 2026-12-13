@@ -69,3 +69,17 @@ Responses (always JSON):
 - `5xx {"ok": false, "reason": "error", "message": "..."}`
 
 Every `message` is short, friendly text that can be shown to a six-year-old as-is.
+
+### `POST /api/listen` (speech to text, added 2026-12-13)
+Request headers: `X-Sketcher-PIN: <pin>`, `Content-Type` = the recording's MIME type
+(`audio/webm`, `audio/mp4` (iPad/Safari MediaRecorder), `audio/ogg` or `audio/wav`).
+Body: the raw recording, at most 15 seconds and 2 MB.
+
+Responses (always JSON), same PIN, lockout and rate-limit rules as `/api/imagine`:
+- `200 {"ok": true, "text": "a dinosaur eating ice cream", "ms": 900}`
+- `422 {"ok": false, "reason": "empty", "message": "I didn't hear anything. Try again!"}`: silence or nothing recognised.
+- `401` pin, `429` busy, `5xx` error: as for `/api/imagine`.
+
+The text is only a transcript: the UI puts it in the idea box, and it goes through the full
+safety gate when the child presses Make it!. Speech never generates a picture by itself.
+Transcription runs on Unraid (faster-whisper, CPU), never in the browser.
