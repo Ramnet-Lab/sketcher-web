@@ -2,8 +2,10 @@ import asyncio
 import base64
 import io
 import json
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -12,6 +14,7 @@ from starlette.testclient import TestClient
 
 import app
 import safety
+import speech
 
 PATH = "/api/imagine"
 PIN = {"X-Sketcher-PIN": "0123"}  # Test fixture only.
@@ -71,6 +74,7 @@ def verdict(content):
 @pytest.fixture
 def web(monkeypatch, upstream):
     monkeypatch.setenv("SKETCHER_PIN", PIN["X-Sketcher-PIN"])
+    monkeypatch.setattr(speech, "model", lambda: None)
     with TestClient(app.create_app()) as client:
         yield client
 
@@ -556,3 +560,168 @@ def test_busy_during_classification_and_release_after_failure(web, monkeypatch):
             done.set()
         check_error(request.result(), 503, "error")
     check_error(imagine(web), 503, "error")
+
+
+HEARD = "a dinosaur eating ice cream"
+
+
+@pytest.fixture
+def heard(monkeypatch):
+    clips = []
+
+    def transcribe(data):
+        clips.append(data)
+        return HEARD
+
+    monkeypatch.setattr(speech, "transcribe", transcribe)
+    return clips
+
+
+def listen(web, data=b"RIFF....WAVE", kind="audio/wav", headers=PIN):
+    return web.post(
+        "/api/listen", content=data, headers={**headers, "Content-Type": kind}
+    )
+
+
+def test_listen_returns_only_the_transcript(web, heard, capsys):
+    response = listen(web, kind="audio/webm;codecs=opus")
+    assert response.status_code == 200
+    body = response.json()
+    assert body.keys() == {"ok", "text", "ms"}
+    assert body["ok"] is True and body["text"] == HEARD
+    assert isinstance(body["ms"], int)
+    assert heard == [b"RIFF....WAVE"]
+    out = capsys.readouterr().out
+    assert "dinosaur" not in out and "RIFF" not in out
+
+
+@pytest.mark.parametrize("kind", sorted(app.AUDIO_TYPES))
+def test_listen_accepts_recording_types(web, heard, kind):
+    assert listen(web, kind=kind).status_code == 200
+
+
+def check_silent(response):
+    check_error(response, 422, "empty")
+    assert response.json()["message"] == app.SILENT
+
+
+@pytest.mark.parametrize(
+    "data,kind",
+    [
+        (b"", "audio/wav"),
+        (b"x", "application/json"),
+        (b"x", "video/mp4"),
+        (b"x", ""),
+        (b"x" * (app.MAX_AUDIO + 1), "audio/webm"),
+    ],
+)
+def test_listen_rejects_without_transcribing(web, heard, data, kind):
+    check_silent(listen(web, data, kind))
+    assert not heard
+
+
+def test_listen_size_limit_is_inclusive(web, heard):
+    assert listen(web, b"x" * app.MAX_AUDIO).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "outcome,status,reason",
+    [
+        ("", 422, "empty"),
+        (speech.Unreadable(), 422, "empty"),
+        (RuntimeError("model broke"), 503, "error"),
+    ],
+)
+def test_listen_failures(web, monkeypatch, capsys, outcome, status, reason):
+    def transcribe(data):
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(speech, "transcribe", transcribe)
+    response = listen(web)
+    check_error(response, status, reason)
+    if reason == "empty":
+        assert response.json()["message"] == app.SILENT
+    assert "model broke" not in capsys.readouterr().out
+
+
+def test_listen_needs_pin_and_shares_lockouts(web, heard, monkeypatch):
+    monkeypatch.setattr(app, "monotonic", lambda: 0)
+    check_error(listen(web, headers={}), 401, "pin")
+    for _ in range(4):
+        check_error(listen(web, headers={"X-Sketcher-PIN": "0"}), 401, "pin")
+    check_error(imagine(web, ""), 429, "busy")
+    check_error(listen(web), 429, "busy")
+    assert not heard
+
+
+def test_listen_has_its_own_rate_budget(web, heard, monkeypatch):
+    clock = [0]
+    monkeypatch.setattr(app, "monotonic", lambda: clock[0])
+    for _ in range(20):
+        assert listen(web).status_code == 200
+    check_error(listen(web), 429, "busy")
+    check_error(imagine(web, ""), 422, "empty")  # Separate budget.
+    clock[0] = 60
+    assert listen(web).status_code == 200
+
+
+def test_listen_one_at_a_time(web, monkeypatch):
+    started = threading.Event()
+    done = threading.Event()
+
+    def slow(data):
+        started.set()
+        done.wait(5)
+        return HEARD
+
+    monkeypatch.setattr(speech, "transcribe", slow)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(listen, web)
+        assert started.wait(2)
+        try:
+            check_error(listen(web), 429, "busy")
+            # Pictures have their own gate.
+            check_error(imagine(web, ""), 422, "empty")
+        finally:
+            done.set()
+        assert first.result().json()["text"] == HEARD
+
+
+def test_transcribe_cuts_audio_and_cleans_text(monkeypatch):
+    seen = {}
+
+    class Model:
+        def transcribe(self, audio, **options):
+            seen["samples"] = len(audio)
+            seen.update(options)
+            words = ["  a", "dinosaur\n", " eating"] + ["ice cream"] * 40
+            return [SimpleNamespace(text=word) for word in words], None
+
+    fake = SimpleNamespace(decode_audio=lambda file, sampling_rate: [0] * 16000 * 20)
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake)
+    monkeypatch.setattr(speech, "model", Model)
+    text = speech.transcribe(b"audio")
+    assert seen["samples"] == 16000 * 15
+    assert seen["language"] == "en" and seen["vad_filter"] is True
+    assert text.startswith("a dinosaur eating ice cream ice")
+    assert len(text) <= 300 and not text.endswith(" ")
+    assert text.endswith(("cream", "ice"))
+
+
+def test_transcribe_silence_and_bad_audio(monkeypatch):
+    class Model:
+        def transcribe(self, audio, **options):
+            return [SimpleNamespace(text=" ... ")], None
+
+    def bad(file, sampling_rate):
+        raise OSError("not audio")
+
+    fake = SimpleNamespace(decode_audio=lambda file, sampling_rate: [0])
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake)
+    monkeypatch.setattr(speech, "model", Model)
+    assert speech.transcribe(b"audio") == ""
+    fake.decode_audio = bad
+    with pytest.raises(speech.Unreadable):
+        speech.transcribe(b"audio")
