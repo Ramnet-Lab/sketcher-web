@@ -1,0 +1,41 @@
+{
+  "title": "Усмихнато цвете",
+  "canvas": [160, 128],
+  "steps": [
+    {
+      "instruction": "Нарисувай кръгчето в средата на цветето.",
+      "shapes": [
+        {"type": "ellipse", "box": [64, 34, 96, 66], "width": 2}
+      ]
+    },
+    {
+      "instruction": "Добави шестте големи листенца около него.",
+      "shapes": [
+        {"type": "arc", "box": [68, 12, 92, 38], "start": 165, "end": 15, "width": 2},
+        {"type": "arc", "box": [92, 24, 118, 50], "start": 225, "end": 75, "width": 2},
+        {"type": "arc", "box": [92, 50, 118, 76], "start": 285, "end": 135, "width": 2},
+        {"type": "arc", "box": [68, 62, 92, 88], "start": 345, "end": 195, "width": 2},
+        {"type": "arc", "box": [42, 50, 68, 76], "start": 45, "end": 255, "width": 2},
+        {"type": "arc", "box": [42, 24, 68, 50], "start": 105, "end": 315, "width": 2}
+      ]
+    },
+    {
+      "instruction": "Нарисувай стъбълцето и двете зелени листа.",
+      "shapes": [
+        {"type": "line", "points": [[80, 88], [80, 120]], "width": 2},
+        {"type": "cubic", "points": [[80, 108], [60, 104], [54, 94], [64, 90]], "width": 2},
+        {"type": "cubic", "points": [[64, 90], [74, 92], [78, 100], [80, 108]], "width": 2},
+        {"type": "cubic", "points": [[80, 106], [100, 102], [106, 92], [96, 88]], "width": 2},
+        {"type": "cubic", "points": [[96, 88], [86, 90], [82, 98], [80, 106]], "width": 2}
+      ]
+    },
+    {
+      "instruction": "Нарисувай усмихнатото личице на цветето!",
+      "shapes": [
+        {"type": "ellipse", "box": [72, 44, 76, 48], "width": 2, "fill": true},
+        {"type": "ellipse", "box": [84, 44, 88, 48], "width": 2, "fill": true},
+        {"type": "arc", "box": [72, 48, 88, 60], "start": 15, "end": 165, "width": 2}
+      ]
+    }
+  ]
+}

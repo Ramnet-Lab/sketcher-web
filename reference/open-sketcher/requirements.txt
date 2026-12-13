@@ -1,0 +1,6 @@
+Pillow
+bleak
+google-genai
+requests
+beautifulsoup4
+pypdfium2

@@ -1,0 +1,53 @@
+{
+  "title": "Торта за рожден ден",
+  "canvas": [160, 128],
+  "steps": [
+    {
+      "instruction": "Нарисувай чинийката и долния етаж на тортата.",
+      "shapes": [
+        {"type": "line", "points": [[24, 114], [136, 114]], "width": 2},
+        {"type": "polygon", "points": [[34, 78], [126, 78], [126, 114], [34, 114]], "width": 2}
+      ]
+    },
+    {
+      "instruction": "Добави горния етаж на тортата.",
+      "shapes": [
+        {"type": "polygon", "points": [[48, 48], [112, 48], [112, 78], [48, 78]], "width": 2}
+      ]
+    },
+    {
+      "instruction": "Нарисувай вкусния крем по тортата.",
+      "shapes": [
+        {"type": "arc", "box": [48, 52, 64, 66], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [64, 52, 80, 66], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [80, 52, 96, 66], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [96, 52, 112, 66], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [34, 84, 57, 98], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [57, 84, 80, 98], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [80, 84, 103, 98], "start": 0, "end": 180, "width": 2},
+        {"type": "arc", "box": [103, 84, 126, 98], "start": 0, "end": 180, "width": 2}
+      ]
+    },
+    {
+      "instruction": "Добави трите свещички с пламъчета!",
+      "shapes": [
+        {"type": "polygon", "points": [[58, 28], [64, 28], [64, 48], [58, 48]], "width": 2},
+        {"type": "polygon", "points": [[77, 24], [83, 24], [83, 48], [77, 48]], "width": 2},
+        {"type": "polygon", "points": [[96, 28], [102, 28], [102, 48], [96, 48]], "width": 2},
+        {"type": "ellipse", "box": [58, 16, 64, 26], "width": 2},
+        {"type": "ellipse", "box": [77, 12, 83, 22], "width": 2},
+        {"type": "ellipse", "box": [96, 16, 102, 26], "width": 2}
+      ]
+    },
+    {
+      "instruction": "Украси тортата с черешки и точици!",
+      "shapes": [
+        {"type": "ellipse", "box": [44, 101, 50, 107], "width": 2},
+        {"type": "ellipse", "box": [77, 101, 83, 107], "width": 2},
+        {"type": "ellipse", "box": [110, 101, 116, 107], "width": 2},
+        {"type": "ellipse", "box": [62, 68, 66, 72], "width": 1, "fill": true},
+        {"type": "ellipse", "box": [94, 68, 98, 72], "width": 1, "fill": true}
+      ]
+    }
+  ]
+}

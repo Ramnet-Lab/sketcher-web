@@ -1,0 +1,9 @@
+﻿{
+  "canvas": [160, 128],
+  "steps": [
+    {"instruction": "Нарисувай главичката.", "shapes": [{"type": "ellipse", "box": [38, 22, 122, 103], "width": 2}]},
+    {"instruction": "Добави ушичките.", "shapes": [{"type": "line", "points": [[42, 42], [40, 10], [66, 26]], "width": 2}, {"type": "line", "points": [[94, 26], [120, 10], [118, 42]], "width": 2}]},
+    {"instruction": "Нарисувай очички и носле.", "shapes": [{"type": "ellipse", "box": [57, 48, 65, 57], "width": 2}, {"type": "ellipse", "box": [95, 48, 103, 57], "width": 2}, {"type": "line", "points": [[76, 65], [80, 69], [84, 65], [76, 65]], "width": 2}]},
+    {"instruction": "Добави усмивка и мустачки.", "shapes": [{"type": "line", "points": [[80, 69], [80, 77], [74, 81], [68, 77]], "width": 2}, {"type": "line", "points": [[80, 77], [86, 81], [92, 77]], "width": 2}, {"type": "line", "points": [[53, 67], [26, 62]], "width": 2}, {"type": "line", "points": [[53, 74], [25, 77]], "width": 2}, {"type": "line", "points": [[107, 67], [134, 62]], "width": 2}, {"type": "line", "points": [[107, 74], [135, 77]], "width": 2}]}
+  ]
+}

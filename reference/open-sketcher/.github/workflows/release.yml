@@ -1,0 +1,124 @@
+name: Build & Publish Signed Release APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build/publish (e.g. v0.4.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    name: Test, Sign & Publish Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Run all Android JVM unit tests
+        working-directory: android
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Decode release signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is not configured."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          chmod 600 "$RUNNER_TEMP/release.p12"
+
+      - name: Assemble signed release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify signed APK (v1/v2/v3 + zipalign)
+        run: |
+          BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS_DIR/zipalign" -c -v 4 android/app/build/outputs/apk/release/app-release.apk | tail -n 5
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+
+      - name: Prepare versioned APK and SHA-256 checksum
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          OUT_DIR="$RUNNER_TEMP/release-assets"
+          mkdir -p "$OUT_DIR"
+          APK_NAME="open-sketcher-${TAG}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$OUT_DIR/${APK_NAME}"
+          (cd "$OUT_DIR" && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+          ls -lh "$OUT_DIR"
+          cat "$OUT_DIR/${APK_NAME}.sha256"
+
+      - name: Publish signed APK & SHA-256 to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          OUT_DIR="$RUNNER_TEMP/release-assets"
+          APK_PATH="$OUT_DIR/open-sketcher-${TAG}.apk"
+          SHA_PATH="$OUT_DIR/open-sketcher-${TAG}.apk.sha256"
+          SHA_VAL="$(awk '{print $1}' "$SHA_PATH")"
+
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          cat > "$NOTES_FILE" <<EOF
+          ## Open Sketcher ${TAG}
+
+          Download **\`open-sketcher-${TAG}.apk\`** directly onto your Android phone or tablet (Android 8.0+), or update in-app via **Settings → App Updates → Check for updates**.
+
+          ### Installation Note (Android 13+ & Upgrades from Debug Builds)
+          - Signed with the permanent Open Sketcher release certificate (**APK Signature Schemes v1 + v2 + v3** verified via `apksigner`).
+          - If upgrading from an earlier **local debug build** (`v0.1`–`v0.3`), uninstall the old app first (**Settings → Apps → Open Sketcher → Uninstall for all users** on multi-profile/Kids tablets) before installing this signed release APK. All future releases (`v0.4.0+`) upgrade seamlessly in place!
+          - On Android 13+, allow **"Install unknown apps"** for your browser/Files app (and tap **More details → Install anyway** if Play Protect prompts for a self-signed open-source APK).
+
+          ### Verification
+          - **SHA-256**: \`${SHA_VAL}\`
+
+          See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) for full details.
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" "$SHA_PATH" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES_FILE"
+          else
+            gh release create "$TAG" "$APK_PATH" "$SHA_PATH" \
+              --title "Open Sketcher ${TAG}" \
+              --notes-file "$NOTES_FILE"
+          fi

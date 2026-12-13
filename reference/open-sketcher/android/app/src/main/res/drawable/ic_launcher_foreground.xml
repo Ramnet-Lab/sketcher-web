@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Projector light beam cone (kept cleanly within safe zone) -->
+    <path
+        android:fillColor="#FFF59D"
+        android:fillAlpha="0.38"
+        android:pathData="M54,28 L79,76 L29,76 Z" />
+
+    <!-- Cute mini projector lens top -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,23 h20 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-20 a4,4 0 0 1 -4,-4 v-5 a4,4 0 0 1 4,-4 z" />
+    <path
+        android:fillColor="#FF7043"
+        android:pathData="M54,26 a3.5,3.5 0 1 0 0,7 a3.5,3.5 0 1 0 0,-7 z" />
+
+    <!-- White drawing sheet card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,42 h46 a6,6 0 0 1 6,6 v26 a6,6 0 0 1 -6,6 h-46 a6,6 0 0 1 -6,-6 v-26 a6,6 0 0 1 6,-6 z" />
+
+    <!-- Drawn prior-step black star outline on the paper -->
+    <path
+        android:strokeColor="#212121"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M49,50 L52,57 L60,57.5 L54,62.5 L56,70 L49,65.5 L42,70 L44,62.5 L38,57.5 L46,57 Z" />
+
+    <!-- Newly added red tracing curve (signature two-tone highlight!) -->
+    <path
+        android:strokeColor="#E51414"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M35,72 C42,67 52,75 63,68" />
+
+    <!-- Playful yellow/coral pencil tilted on the right -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M77,46 L84,53 L69,68 L62,61 Z" />
+    <!-- Pencil eraser -->
+    <path
+        android:fillColor="#F06292"
+        android:pathData="M79,44 L86,51 L83,54 L76,47 Z" />
+    <!-- Pencil tip -->
+    <path
+        android:fillColor="#FFE0B2"
+        android:pathData="M62,61 L69,68 L60,70 Z" />
+    <path
+        android:fillColor="#E51414"
+        android:pathData="M61,66.5 L63.5,69 L60,70 Z" />
+
+    <!-- Sparkling magic stars around the sheet -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M30,31 L31.6,34.4 L35,36 L31.6,37.6 L30,41 L28.4,37.6 L25,36 L28.4,34.4 Z" />
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M79,32 L80.2,34.8 L83,36 L80.2,37.2 L79,40 L77.8,37.2 L75,36 L77.8,34.8 Z" />
+</vector>

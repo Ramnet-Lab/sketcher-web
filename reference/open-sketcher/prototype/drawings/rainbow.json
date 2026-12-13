@@ -1,0 +1,49 @@
+{
+  "title": "Дъга с облачета",
+  "canvas": [160, 128],
+  "steps": [
+    {
+      "instruction": "Нарисувай двете пухкави облачета отдолу.",
+      "shapes": [
+        {"type": "line", "points": [[18, 108], [62, 108]], "width": 2},
+        {"type": "arc", "box": [14, 90, 34, 108], "start": 100, "end": 290, "width": 2},
+        {"type": "arc", "box": [26, 80, 52, 104], "start": 180, "end": 360, "width": 2},
+        {"type": "arc", "box": [46, 90, 66, 108], "start": 250, "end": 80, "width": 2},
+        {"type": "line", "points": [[98, 108], [142, 108]], "width": 2},
+        {"type": "arc", "box": [94, 90, 114, 108], "start": 100, "end": 290, "width": 2},
+        {"type": "arc", "box": [106, 80, 132, 104], "start": 180, "end": 360, "width": 2},
+        {"type": "arc", "box": [126, 90, 146, 108], "start": 250, "end": 80, "width": 2}
+      ]
+    },
+    {
+      "instruction": "Нарисувай голямата горна дъга.",
+      "shapes": [
+        {"type": "arc", "box": [24, 24, 136, 128], "start": 182, "end": 358, "width": 2}
+      ]
+    },
+    {
+      "instruction": "Добави още две линии вътре в дъгата.",
+      "shapes": [
+        {"type": "arc", "box": [38, 38, 122, 124], "start": 180, "end": 360, "width": 2},
+        {"type": "arc", "box": [52, 52, 108, 118], "start": 176, "end": 4, "width": 2}
+      ]
+    },
+    {
+      "instruction": "Нарисувай усмихнати личица на облачетата и звездички!",
+      "shapes": [
+        {"type": "ellipse", "box": [32, 95, 35, 98], "width": 1, "fill": true},
+        {"type": "ellipse", "box": [45, 95, 48, 98], "width": 1, "fill": true},
+        {"type": "arc", "box": [35, 96, 45, 104], "start": 15, "end": 165, "width": 1},
+        {"type": "ellipse", "box": [112, 95, 115, 98], "width": 1, "fill": true},
+        {"type": "ellipse", "box": [125, 95, 128, 98], "width": 1, "fill": true},
+        {"type": "arc", "box": [115, 96, 125, 104], "start": 15, "end": 165, "width": 1},
+        {"type": "line", "points": [[80, 8], [80, 18]], "width": 2},
+        {"type": "line", "points": [[75, 13], [85, 13]], "width": 2},
+        {"type": "line", "points": [[24, 24], [24, 34]], "width": 2},
+        {"type": "line", "points": [[19, 29], [29, 29]], "width": 2},
+        {"type": "line", "points": [[136, 24], [136, 34]], "width": 2},
+        {"type": "line", "points": [[131, 29], [141, 29]], "width": 2}
+      ]
+    }
+  ]
+}

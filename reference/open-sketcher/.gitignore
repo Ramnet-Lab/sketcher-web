@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+prototype/output/
+prototype/generated/
+prototype/voice_record_mac
+
+# Secrets & local config
+.env
+*.env
+android/local.properties
+
+# Android / Gradle
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+*.iml
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# OS
+.DS_Store
+Thumbs.db
