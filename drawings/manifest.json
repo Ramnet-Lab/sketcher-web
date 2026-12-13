@@ -1,0 +1,5210 @@
+[
+  {
+    "id": "bunny",
+    "title": "Bunny with a Bow",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/bunny.json",
+    "steps": 5
+  },
+  {
+    "id": "butterfly",
+    "title": "Pretty Butterfly",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/butterfly.json",
+    "steps": 5
+  },
+  {
+    "id": "cake",
+    "title": "Birthday Cake",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/cake.json",
+    "steps": 5
+  },
+  {
+    "id": "cat",
+    "title": "Cute Kitty",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/cat.json",
+    "steps": 4
+  },
+  {
+    "id": "flower",
+    "title": "Smiling Flower",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/flower.json",
+    "steps": 4
+  },
+  {
+    "id": "house",
+    "title": "Sunny House",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/house.json",
+    "steps": 4
+  },
+  {
+    "id": "princess",
+    "title": "Princess with a Crown",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/princess.json",
+    "steps": 5
+  },
+  {
+    "id": "rainbow",
+    "title": "Rainbow & Clouds",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/rainbow.json",
+    "steps": 4
+  },
+  {
+    "id": "rocket",
+    "title": "Space Rocket",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/rocket.json",
+    "steps": 4
+  },
+  {
+    "id": "unicorn",
+    "title": "Magic Unicorn",
+    "category": "Step by step",
+    "kind": "steps",
+    "src": "steps/unicorn.json",
+    "steps": 5
+  },
+  {
+    "id": "pk_buzki_buzka-jeza",
+    "title": "Hedgehog face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-jeza.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-kaczki",
+    "title": "Duck face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-kaczki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-konia",
+    "title": "Horse face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-konia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-kota",
+    "title": "Cat face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-kota.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-krolika",
+    "title": "Rabbit face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-krolika.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-misia",
+    "title": "Bear face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-misia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-owieczki",
+    "title": "Sheep face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-owieczki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-pandy",
+    "title": "Panda face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-pandy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-psa",
+    "title": "Dog face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-psa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-slonia",
+    "title": "Elephant face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-slonia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-swinki",
+    "title": "Pig face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-swinki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-tygrysiatka",
+    "title": "Tiger cub face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-tygrysiatka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-wilka",
+    "title": "Wolf face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-wilka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_buzka-zaby",
+    "title": "Frog face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/buzka-zaby.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_calf",
+    "title": "Calf",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/calf.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_cow",
+    "title": "Cow",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/cow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_elephant",
+    "title": "Elephant",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/elephant.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_kapibara",
+    "title": "Capybara",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/kapibara.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_lion",
+    "title": "Lion",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/lion.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_lisek-na-spacerze",
+    "title": "Fox face",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/lisek-na-spacerze.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_monkey",
+    "title": "Monkey",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/monkey.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_mors",
+    "title": "Walrus",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/mors.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_pingwin",
+    "title": "Penguin",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/pingwin.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_sowa-buzka",
+    "title": "Owl",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/sowa-buzka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_tiger",
+    "title": "Tiger",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/tiger.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_zaba-z-wielkimi-oczami",
+    "title": "Big-eyed frog",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/zaba-z-wielkimi-oczami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_zajac-buzka",
+    "title": "Hare",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/zajac-buzka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_zebra",
+    "title": "Zebra",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/zebra.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_buzki_zyrafa-buzka",
+    "title": "Giraffe",
+    "category": "Faces",
+    "kind": "svg",
+    "src": "pastelki/svg/buzki/zyrafa-buzka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_ankylozaur",
+    "title": "Little ankylosaurus",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/ankylozaur.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_dinozaur-z-dluga-szyja",
+    "title": "Long-neck dinosaur",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/dinozaur-z-dluga-szyja.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_dinozaurek-w-skorupce",
+    "title": "Baby dinosaur in an egg",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/dinozaurek-w-skorupce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_dinozaurek-z-balonikiem",
+    "title": "Little dinosaur with a balloon",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/dinozaurek-z-balonikiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_dinozaurek-z-kwiatkiem",
+    "title": "Little dinosaur with a flower",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/dinozaurek-z-kwiatkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_diplodok",
+    "title": "Diplodocus",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/diplodok.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_jajko-dinozaura",
+    "title": "Dinosaur egg",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/jajko-dinozaura.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_maly-dinozaur-spiacy",
+    "title": "Sleeping little dinosaur",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/maly-dinozaur-spiacy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_maly-pterodaktyl",
+    "title": "Little pterodactyl",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/maly-pterodaktyl.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_parazaurolof",
+    "title": "Parasaurolophus",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/parazaurolof.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_smok",
+    "title": "Dragon",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/smok.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_stegozaur",
+    "title": "Stegosaurus",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/stegozaur.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_triceratops",
+    "title": "Triceratops",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/triceratops.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_tyranozaur",
+    "title": "Friendly T-rex",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/tyranozaur.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_welociraptor-z-piorkami",
+    "title": "Feathered raptor",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/welociraptor-z-piorkami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dinozaury_zielony-dinozaurek",
+    "title": "Little green dinosaur",
+    "category": "Dinosaurs",
+    "kind": "svg",
+    "src": "pastelki/svg/dinozaury/zielony-dinozaurek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_bed",
+    "title": "Bed",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/bed.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_book",
+    "title": "Book",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/book.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_chusteczka",
+    "title": "Tissue",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/chusteczka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_clock",
+    "title": "Clock",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/clock.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_crayon",
+    "title": "Crayon",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/crayon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_cup",
+    "title": "Cup",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/cup.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_druty-z-szalikiem",
+    "title": "Knitting needles with a scarf",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/druty-z-szalikiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_grzebien-do-wlosow",
+    "title": "Hair comb",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/grzebien-do-wlosow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kalamarz-z-piorkiem",
+    "title": "Inkwell with a feather",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kalamarz-z-piorkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kaloryfer",
+    "title": "Radiator",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kaloryfer.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kapibara-w-kapieli",
+    "title": "Capybara in the bath",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kapibara-w-kapieli.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_key",
+    "title": "Key",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/key.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_klebek-welny",
+    "title": "Ball of yarn",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/klebek-welny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_koc-piknikowy",
+    "title": "Picnic blanket",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/koc-piknikowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kolowrotek",
+    "title": "Spinning wheel",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kolowrotek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_koszyk",
+    "title": "Basket",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/koszyk.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kropla-miodu-na-lyzeczce",
+    "title": "Honey dipper",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kropla-miodu-na-lyzeczce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_krzeslo",
+    "title": "Chair",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/krzeslo.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kubek-z-kostka-lodu",
+    "title": "Glass of water with an ice cube",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kubek-z-kostka-lodu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_kurek-na-wietrze",
+    "title": "Weathercock",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/kurek-na-wietrze.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_lamp",
+    "title": "Lamp",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/lamp.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_lampka-i-pilka-ziemia",
+    "title": "Lamp and Earth ball",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/lampka-i-pilka-ziemia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_lodowka",
+    "title": "Fridge",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/lodowka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_maly-kot-z-klebkiem-welny",
+    "title": "Kitten with a ball of yarn",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/maly-kot-z-klebkiem-welny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_miseczka-z-woda",
+    "title": "Bowl of water",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/miseczka-z-woda.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_nocnik",
+    "title": "Potty",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/nocnik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_nozyczki",
+    "title": "Scissors",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/nozyczki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_okno-zima",
+    "title": "Window in winter",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/okno-zima.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_pillow",
+    "title": "Pillow",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/pillow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_pralka",
+    "title": "Washing machine",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/pralka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_pranie-na-sznurku",
+    "title": "Laundry on a line",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/pranie-na-sznurku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_rolka-papieru-toaletowego",
+    "title": "Toilet paper roll",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/rolka-papieru-toaletowego.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_soap",
+    "title": "Soap",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/soap.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_solniczka-i-pieprzniczka",
+    "title": "Salt and pepper shakers",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/solniczka-i-pieprzniczka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_spoon",
+    "title": "Spoon",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/spoon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_stol",
+    "title": "Table",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/stol.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_szczoteczka-do-wlosow",
+    "title": "Hairbrush",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/szczoteczka-do-wlosow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_szklanka",
+    "title": "Glass of water",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/szklanka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_talerz",
+    "title": "Plate",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/talerz.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_telefon-komorkowy",
+    "title": "Mobile phone",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/telefon-komorkowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_termometr",
+    "title": "Thermometer",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/termometr.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_toothbrush",
+    "title": "Toothbrush",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/toothbrush.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_tubka-pasty-do-zebow",
+    "title": "Toothpaste tube",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/tubka-pasty-do-zebow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_umbrella",
+    "title": "Umbrella",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/umbrella.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_walizka",
+    "title": "Suitcase",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/walizka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_dom_zolty-recznik",
+    "title": "Yellow towel",
+    "category": "At Home",
+    "kind": "svg",
+    "src": "pastelki/svg/dom/zolty-recznik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_barn",
+    "title": "Barn",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/barn.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_beehive",
+    "title": "Beehive",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/beehive.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_doghouse",
+    "title": "Doghouse",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/doghouse.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_domek-dla-ptakow",
+    "title": "Birdhouse",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/domek-dla-ptakow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_domek-na-drzewie",
+    "title": "Treehouse",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/domek-na-drzewie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_domek-z-kominem",
+    "title": "Cottage with a chimney",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/domek-z-kominem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_domek-z-soplami",
+    "title": "House with icicles",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/domek-z-soplami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_house",
+    "title": "House",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/house.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_hutch",
+    "title": "Rabbit hutch",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/hutch.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_kennel-bowl",
+    "title": "Pet bowl",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/kennel-bowl.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_kolyska",
+    "title": "Cradle",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/kolyska.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_komin-z-dymkiem",
+    "title": "Chimney with smoke",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/komin-z-dymkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_komin",
+    "title": "Chimney with smoke",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/komin.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_kominek",
+    "title": "Fireplace",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/kominek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_latarnia-morska",
+    "title": "Lighthouse",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/latarnia-morska.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_lawka",
+    "title": "Bench",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/lawka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_maly-domek-z-ogrodkiem",
+    "title": "Little house",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/maly-domek-z-ogrodkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_namiot",
+    "title": "Tent",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/namiot.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_nest",
+    "title": "Nest",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/nest.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_ptaszek-w-gniezdzie",
+    "title": "Bird in a nest",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/ptaszek-w-gniezdzie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_sklep",
+    "title": "Little shop",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/sklep.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_skrzynka-z-klockami",
+    "title": "Toy chest",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/skrzynka-z-klockami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_studnia",
+    "title": "Well",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/studnia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_trojkatny-namiot-cyrkowy",
+    "title": "Circus tent",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/trojkatny-namiot-cyrkowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_wesole-miasteczko-karuzela",
+    "title": "Merry-go-round",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/wesole-miasteczko-karuzela.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_wiatrak",
+    "title": "Windmill",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/wiatrak.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_zamek-z-piasku",
+    "title": "Sandcastle",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/zamek-z-piasku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_domki_zegar-z-kukulka",
+    "title": "Cuckoo clock",
+    "category": "Houses",
+    "kind": "svg",
+    "src": "pastelki/svg/domki/zegar-z-kukulka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_buzia-ze-lza-ze-szczescia",
+    "title": "Happy tears face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/buzia-ze-lza-ze-szczescia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_smutna-buzia-z-lezka",
+    "title": "Sad face with a tear",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/smutna-buzia-z-lezka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_smutna-buzia",
+    "title": "Sad face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/smutna-buzia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_smutna-chmurka",
+    "title": "Sad cloud",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/smutna-chmurka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_smutny-deszczowy-obloczek",
+    "title": "Sad little rain cloud",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/smutny-deszczowy-obloczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_spiaca-buzia",
+    "title": "Sleepy face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/spiaca-buzia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_usmiechnieta-buzia",
+    "title": "Smiley face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/usmiechnieta-buzia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_usmiechnieta-chmurka",
+    "title": "Happy cloud",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/usmiechnieta-chmurka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_wesola-buzia-z-jezykiem",
+    "title": "Silly face with tongue out",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/wesola-buzia-z-jezykiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_wesola-buzia-z-rumiencami",
+    "title": "Blushing happy face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/wesola-buzia-z-rumiencami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_wesola-buzia-ze-smiechem",
+    "title": "Laughing face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/wesola-buzia-ze-smiechem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_zdziwiona-buzia",
+    "title": "Surprised face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/zdziwiona-buzia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_zla-buzia",
+    "title": "Angry face",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/zla-buzia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_emocje_zyrafa-z-korona",
+    "title": "Giraffe face with a crown",
+    "category": "Emotions",
+    "kind": "svg",
+    "src": "pastelki/svg/emocje/zyrafa-z-korona.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_ananas-w-okularach",
+    "title": "Pineapple with sunglasses",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/ananas-w-okularach.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_ananas",
+    "title": "Pineapple",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/ananas.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_apple",
+    "title": "Apple",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/apple.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_banana",
+    "title": "Banana",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/banana.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_blueberries",
+    "title": "Blueberries",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/blueberries.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_bone",
+    "title": "Bone",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/bone.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_bread",
+    "title": "Bread",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/bread.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_brokul",
+    "title": "Broccoli",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/brokul.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_cake",
+    "title": "Cake",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/cake.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_carrot",
+    "title": "Carrot",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/carrot.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_cheese",
+    "title": "Cheese",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/cheese.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_cherry",
+    "title": "Cherries",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/cherry.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_ciastko-z-kawalkiem-czekolady",
+    "title": "Chocolate chip cookie",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/ciastko-z-kawalkiem-czekolady.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_ciastko",
+    "title": "Cookie",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/ciastko.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_corn",
+    "title": "Corn",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/corn.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_egg",
+    "title": "Egg",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/egg.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_fioletowy-baklazan",
+    "title": "Purple eggplant",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/fioletowy-baklazan.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_grapes",
+    "title": "Grapes",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/grapes.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_hay",
+    "title": "Hay",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/hay.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_honey",
+    "title": "Honey",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/honey.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_jezyna",
+    "title": "Blackberry",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/jezyna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_kalafior",
+    "title": "Cauliflower",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/kalafior.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_kiwi",
+    "title": "Kiwi",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/kiwi.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_lemon",
+    "title": "Lemon",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/lemon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_lody-w-rozku",
+    "title": "Ice cream cone",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/lody-w-rozku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_milk",
+    "title": "Milk",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/milk.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_miseczka-z-ziarenkami",
+    "title": "Bowl of seeds",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/miseczka-z-ziarenkami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_obiad-na-talerzu",
+    "title": "Dinner on a plate",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/obiad-na-talerzu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_ogorek",
+    "title": "Cucumber",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/ogorek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_orange",
+    "title": "Orange",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/orange.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_orzech-laskowy",
+    "title": "Hazelnut",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/orzech-laskowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_pear",
+    "title": "Pear",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/pear.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_peas",
+    "title": "Peas",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/peas.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_pierogi",
+    "title": "Dumpling",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/pierogi.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_pizza",
+    "title": "Pizza",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/pizza.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_platki-owsiane-w-miseczce",
+    "title": "Oat flakes in a bowl",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/platki-owsiane-w-miseczce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_plum",
+    "title": "Plum",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/plum.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_pokrojone-jablko",
+    "title": "Apple slices",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/pokrojone-jablko.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_przekrojona-cebula",
+    "title": "Half an onion",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/przekrojona-cebula.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_pumpkin",
+    "title": "Pumpkin",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/pumpkin.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_rogalik",
+    "title": "Croissant",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/rogalik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_sandwich",
+    "title": "Sandwich",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/sandwich.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_slonina-dla-ptakow",
+    "title": "Suet for birds",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/slonina-dla-ptakow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_strawberry",
+    "title": "Strawberry",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/strawberry.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_tomato",
+    "title": "Tomato",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/tomato.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_watermelon",
+    "title": "Watermelon",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/watermelon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_worek-maki",
+    "title": "Sack of flour",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/worek-maki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_jedzenie_zolta-gruszka-z-lisciem",
+    "title": "Pear with a leaf",
+    "category": "Food",
+    "kind": "svg",
+    "src": "pastelki/svg/jedzenie/zolta-gruszka-z-lisciem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_astronauta-mis",
+    "title": "Astronaut teddy bear",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/astronauta-mis.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_gwiazda-kosmiczna-z-usmiechem",
+    "title": "Smiling star",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/gwiazda-kosmiczna-z-usmiechem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_gwiazda-polarna",
+    "title": "Bright star",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/gwiazda-polarna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_gwiazda-spadajaca",
+    "title": "Shooting star",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/gwiazda-spadajaca.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_gwiazda-w-koronie",
+    "title": "Star with a crown",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/gwiazda-w-koronie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_gwiazdozbior-wielkiego-wozu",
+    "title": "Big dipper",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/gwiazdozbior-wielkiego-wozu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_helm-astronauty",
+    "title": "Space helmet",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/helm-astronauty.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_jowisz",
+    "title": "Jupiter",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/jowisz.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_kometa-z-kolorowym-ogonem",
+    "title": "Colourful comet",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/kometa-z-kolorowym-ogonem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_kometa",
+    "title": "Comet",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/kometa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_kosmiczna-kometa-z-ogonem",
+    "title": "Comet with a tail",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/kosmiczna-kometa-z-ogonem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_kosmiczna-rakieta-z-oknem",
+    "title": "Rocket with a window",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/kosmiczna-rakieta-z-oknem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_kosmiczny-pies-w-helmie",
+    "title": "Astronaut dog",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/kosmiczny-pies-w-helmie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_ksiezycowy-lazik",
+    "title": "Moon rover",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/ksiezycowy-lazik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_mala-kometa-z-usmiechem",
+    "title": "Smiling little comet",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/mala-kometa-z-usmiechem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_maly-kosmita",
+    "title": "Little alien",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/maly-kosmita.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_maly-ufoludek-na-planecie",
+    "title": "Little alien on a planet",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/maly-ufoludek-na-planecie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_mars",
+    "title": "Mars",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/mars.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_planeta-z-pierscieniem",
+    "title": "Ringed planet",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/planeta-z-pierscieniem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_pomaranczowa-planeta-z-ksiezycem",
+    "title": "Orange planet with a moon",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/pomaranczowa-planeta-z-ksiezycem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_satelita",
+    "title": "Satellite",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/satelita.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_saturn",
+    "title": "Saturn",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/saturn.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_sloneczko-kosmiczne-z-promykami",
+    "title": "Sun with rays",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/sloneczko-kosmiczne-z-promykami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_statek-kosmiczny",
+    "title": "Spaceship",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/statek-kosmiczny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_teleskop",
+    "title": "Telescope",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/teleskop.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_ufo",
+    "title": "Flying saucer",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/ufo.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_ziemia-z-osia",
+    "title": "Earth with its tilted axis",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/ziemia-z-osia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_kosmos_ziemia",
+    "title": "Planet Earth",
+    "category": "Space",
+    "kind": "svg",
+    "src": "pastelki/svg/kosmos/ziemia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_chick",
+    "title": "Chick",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/chick.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_chomik",
+    "title": "Hamster",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/chomik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_cielatko",
+    "title": "Little calf",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/cielatko.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_duckling",
+    "title": "Duckling",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/duckling.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_dzik",
+    "title": "Baby wild boar",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/dzik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_foczka",
+    "title": "Little seal",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/foczka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_foka-maluch",
+    "title": "Baby seal",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/foka-maluch.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_golabek-w-gniezdzie",
+    "title": "Little pigeon in a nest",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/golabek-w-gniezdzie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_jezyk",
+    "title": "Baby hedgehog",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/jezyk.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kaczuszka-z-mama",
+    "title": "Duckling with mama",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kaczuszka-z-mama.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kangurek-w-woreczku",
+    "title": "Baby kangaroo in pouch",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kangurek-w-woreczku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kangurek-z-mama",
+    "title": "Kangaroo with mum",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kangurek-z-mama.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kitten",
+    "title": "Kitten",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kitten.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_koala-maluch",
+    "title": "Baby koala",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/koala-maluch.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kotek-ze-skarpetka",
+    "title": "Kitten with a sock",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kotek-ze-skarpetka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kozlatko",
+    "title": "Kid goat",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kozlatko.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_krokodylek-maluch",
+    "title": "Baby crocodile",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/krokodylek-maluch.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kroliczek",
+    "title": "Baby bunny",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kroliczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_kurczatko-w-skorupce",
+    "title": "Chick in eggshell",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/kurczatko-w-skorupce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_lamb",
+    "title": "Lamb",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/lamb.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_maluch-pandy",
+    "title": "Baby panda",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/maluch-pandy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_maly-lew",
+    "title": "Lion cub",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/maly-lew.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_maly-pies-szczeniak-z-pilka",
+    "title": "Puppy with a ball",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/maly-pies-szczeniak-z-pilka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_maly-wieloryb",
+    "title": "Baby whale",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/maly-wieloryb.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_mlode-lisiatko",
+    "title": "Fox cub",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/mlode-lisiatko.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_mlody-slon",
+    "title": "Baby elephant",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/mlody-slon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_mors-maluch",
+    "title": "Baby walrus",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/mors-maluch.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_pluszowy-zajac",
+    "title": "Plush bunny",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/pluszowy-zajac.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_prosiaczek",
+    "title": "Piglet",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/prosiaczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_puppy",
+    "title": "Puppy",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/puppy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_zolw-w-skorupie-z-kwiatkiem",
+    "title": "Turtle with a flower",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/zolw-w-skorupie-z-kwiatkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_zrebaczek",
+    "title": "Foal",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/zrebaczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_maluchy_zyrafka-w-szaliku",
+    "title": "Giraffe in a scarf",
+    "category": "Babies",
+    "kind": "svg",
+    "src": "pastelki/svg/maluchy/zyrafka-w-szaliku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_delfinek-skaczacy",
+    "title": "Jumping dolphin",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/delfinek-skaczacy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_kalamarnica-w-okularach",
+    "title": "Squid with glasses",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/kalamarnica-w-okularach.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_kalamarnica",
+    "title": "Squid",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/kalamarnica.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_konik-morski",
+    "title": "Seahorse",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/konik-morski.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_kotwica",
+    "title": "Anchor",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/kotwica.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_krewetka",
+    "title": "Shrimp",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/krewetka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_lew-morski",
+    "title": "Sea lion with a ball",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/lew-morski.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_lodowa-gora-z-pingwinem",
+    "title": "Iceberg with a penguin",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/lodowa-gora-z-pingwinem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_lodz-podwodna",
+    "title": "Submarine",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/lodz-podwodna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_meduza",
+    "title": "Jellyfish",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/meduza.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_mewa",
+    "title": "Seagull",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/mewa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_mors-2",
+    "title": "Walrus",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/mors-2.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_narwal",
+    "title": "Narwhal",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/narwal.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_osmiorniczka-w-kapeluszu",
+    "title": "Little octopus in a hat",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/osmiorniczka-w-kapeluszu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_rak-pustelnik",
+    "title": "Hermit crab",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/rak-pustelnik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_rekin-wielorybi",
+    "title": "Whale shark",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/rekin-wielorybi.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_rekin",
+    "title": "Shark",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/rekin.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_rozgwiazda",
+    "title": "Starfish",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/rozgwiazda.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_ryba-morska",
+    "title": "Little sea fish",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/ryba-morska.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_statek",
+    "title": "Ship",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/statek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_wydra-morska",
+    "title": "Sea otter",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/wydra-morska.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_zlota-rybka-w-misce",
+    "title": "Goldfish in a bowl",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/zlota-rybka-w-misce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_morze_zolw-morski",
+    "title": "Sea turtle",
+    "category": "Ocean",
+    "kind": "svg",
+    "src": "pastelki/svg/morze/zolw-morski.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_akordeon",
+    "title": "Accordion",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/akordeon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_beben-perkusyjny",
+    "title": "Drum",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/beben-perkusyjny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_beben-z-wesolym-slonikiem",
+    "title": "Drum with an elephant",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/beben-z-wesolym-slonikiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_bebenek-marszowy",
+    "title": "Drum",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/bebenek-marszowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_bebenek-tamburyn",
+    "title": "Tambourine",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/bebenek-tamburyn.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_bebenek-z-kokarda",
+    "title": "Drum with a bow",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/bebenek-z-kokarda.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_bebenek-z-paleczkami",
+    "title": "Drum with sticks",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/bebenek-z-paleczkami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_cymbalki",
+    "title": "Xylophone",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/cymbalki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_dzieciecy-beben-na-stojaku",
+    "title": "Toy drum on a stand",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/dzieciecy-beben-na-stojaku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_flet",
+    "title": "Flute",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/flet.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_fortepian-dla-misia",
+    "title": "Teddy bear at the piano",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/fortepian-dla-misia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_gitara-basowa",
+    "title": "Bass guitar",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/gitara-basowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_gitara",
+    "title": "Guitar",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/gitara.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_marakasy",
+    "title": "Maracas",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/marakasy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_mikrofon",
+    "title": "Microphone",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/mikrofon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_nutka",
+    "title": "Music note",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/nutka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pianino-zabawka",
+    "title": "Toy piano",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pianino-zabawka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pianino",
+    "title": "Piano",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pianino.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pozytywka-z-baletnica",
+    "title": "Music box with a ballerina",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pozytywka-z-baletnica.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pozytywka-z-kaczuszka",
+    "title": "Duck music box",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pozytywka-z-kaczuszka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pozytywka-z-misiem",
+    "title": "Music box with a teddy bear",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pozytywka-z-misiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pozytywka-z-zajacem",
+    "title": "Music box with a bunny",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pozytywka-z-zajacem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_pozytywka",
+    "title": "Music box",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/pozytywka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_skrzypce",
+    "title": "Violin",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/skrzypce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_sluchawki",
+    "title": "Headphones",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/sluchawki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_trabka",
+    "title": "Trumpet",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/trabka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_trojkat-perkusyjny",
+    "title": "Triangle",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/trojkat-perkusyjny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_tuba",
+    "title": "Tuba",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/tuba.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_muzyka_ukulele",
+    "title": "Ukulele",
+    "category": "Music",
+    "kind": "svg",
+    "src": "pastelki/svg/muzyka/ukulele.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_acorn",
+    "title": "Acorn",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/acorn.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_cebulka-tulipana",
+    "title": "Tulip bulb",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/cebulka-tulipana.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_cloud",
+    "title": "Cloud",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/cloud.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_dmuchawiec",
+    "title": "Dandelion clock",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/dmuchawiec.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_flower",
+    "title": "Flower",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/flower.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_gajno-wiewiorki",
+    "title": "Squirrel's drey",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/gajno-wiewiorki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_galazka-jarzebiny",
+    "title": "Rowan twig with berries",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/galazka-jarzebiny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_iceberg",
+    "title": "Iceberg",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/iceberg.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_jablon-jesien",
+    "title": "Apple tree in autumn",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/jablon-jesien.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_jablon-wiosna",
+    "title": "Apple tree in spring",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/jablon-wiosna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_jablon-zima",
+    "title": "Apple tree in winter",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/jablon-zima.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kaczka-na-stawie",
+    "title": "Duck on a pond",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kaczka-na-stawie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kaktus",
+    "title": "Cactus in a pot",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kaktus.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kamien",
+    "title": "Stone",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kamien.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_karmnik",
+    "title": "Bird feeder",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/karmnik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kasztan",
+    "title": "Chestnut",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kasztan.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kepka-trawy-ze-szronem",
+    "title": "Frosted grass",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kepka-trawy-ze-szronem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kepka-trawy",
+    "title": "Tuft of grass",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kepka-trawy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_kielek",
+    "title": "Sprout",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/kielek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_klosy-pszenicy",
+    "title": "Ears of wheat",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/klosy-pszenicy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_krzak-z-czerwonymi-owocami",
+    "title": "Bush with red berries",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/krzak-z-czerwonymi-owocami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_leaf",
+    "title": "Leaf",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/leaf.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_lisc-jesienny",
+    "title": "Autumn leaf",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/lisc-jesienny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_lisc-ze-szronem",
+    "title": "Frosted leaf",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/lisc-ze-szronem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_mloda-leszczyna",
+    "title": "Hazel seedling",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/mloda-leszczyna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_mlody-dab-z-zoledzia",
+    "title": "Oak seedling",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/mlody-dab-z-zoledzia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_moon",
+    "title": "Moon",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/moon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_muchomor",
+    "title": "Fly agaric",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/muchomor.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_mushroom",
+    "title": "Mushroom",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/mushroom.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_muszelka",
+    "title": "Seashell",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/muszelka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_nasionko",
+    "title": "Seed",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/nasionko.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_osniezony-szczyt",
+    "title": "Snowy mountain peak",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/osniezony-szczyt.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_pokrzywa",
+    "title": "Stinging nettle",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/pokrzywa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_pond",
+    "title": "Pond",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/pond.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_pszenica-ozima-kielki",
+    "title": "Winter wheat sprouts",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/pszenica-ozima-kielki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_rainbow",
+    "title": "Rainbow",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/rainbow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_raindrop",
+    "title": "Raindrop",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/raindrop.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_roza",
+    "title": "Rose",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/roza.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_sea",
+    "title": "Sea",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/sea.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slady-kota",
+    "title": "Cat tracks",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slady-kota.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slady-lisa",
+    "title": "Fox tracks",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slady-lisa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slady-ptaszka",
+    "title": "Bird tracks",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slady-ptaszka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slady-sarny",
+    "title": "Roe deer tracks",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slady-sarny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slady-zajaca",
+    "title": "Hare tracks",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slady-zajaca.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slonecznik-w-doniczce",
+    "title": "Sunflower in a pot",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slonecznik-w-doniczce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_slonecznik",
+    "title": "Sunflower",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/slonecznik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_snowflake",
+    "title": "Snowflake",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/snowflake.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_sople",
+    "title": "Icicles",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/sople.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_star",
+    "title": "Star",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/star.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_stokrotka",
+    "title": "Daisy",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/stokrotka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_suche-kwiaty-z-nasionkami",
+    "title": "Dry flower heads with seeds",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/suche-kwiaty-z-nasionkami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_sun",
+    "title": "Sun",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/sun.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_tree",
+    "title": "Tree",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/tree.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_tulipan",
+    "title": "Tulip",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/tulipan.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_turbina-wiatrowa",
+    "title": "Wind turbine",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/turbina-wiatrowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_zaba-z-parasolka",
+    "title": "Frog with an umbrella",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/zaba-z-parasolka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_natura_zamarzniety-staw",
+    "title": "Frozen pond",
+    "category": "Nature",
+    "kind": "svg",
+    "src": "pastelki/svg/natura/zamarzniety-staw.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_biedronka-na-lisciu",
+    "title": "Ladybug on a leaf",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/biedronka-na-lisciu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_bielinek",
+    "title": "Cabbage white butterfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/bielinek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_cykada-na-lisciu",
+    "title": "Cicada on a leaf",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/cykada-na-lisciu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_cytrynek",
+    "title": "Brimstone butterfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/cytrynek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_gasienica-na-galazce",
+    "title": "Caterpillar on a twig",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/gasienica-na-galazce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_gasienica-pawika",
+    "title": "Caterpillar on a leaf",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/gasienica-pawika.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_gasienica-z-lisciem",
+    "title": "Caterpillar with a leaf",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/gasienica-z-lisciem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_gasienica",
+    "title": "Caterpillar",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/gasienica.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_jajeczka-motyla-na-lisciu",
+    "title": "Butterfly eggs on a leaf",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/jajeczka-motyla-na-lisciu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_komar",
+    "title": "Mosquito",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/komar.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_konik-polny",
+    "title": "Grasshopper",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/konik-polny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_mala-pszczolka-w-ulu",
+    "title": "Little bee in a hive",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/mala-pszczolka-w-ulu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_modraszek",
+    "title": "Common blue butterfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/modraszek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_motyl-na-kwiatku",
+    "title": "Butterfly on a flower",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/motyl-na-kwiatku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_motylek-w-kropki",
+    "title": "Polka dot butterfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/motylek-w-kropki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_mrowka",
+    "title": "Ant",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/mrowka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_mucha",
+    "title": "Fly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/mucha.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_osa",
+    "title": "Wasp",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/osa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_pajak",
+    "title": "Spider",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/pajak.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_paz-krolowej",
+    "title": "Swallowtail butterfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/paz-krolowej.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_poczwarka-motyla",
+    "title": "Butterfly chrysalis",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/poczwarka-motyla.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_pszczolka-na-kwiatku",
+    "title": "Bee on a flower",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/pszczolka-na-kwiatku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_ropucha",
+    "title": "Toad",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/ropucha.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_rusalka-pawik",
+    "title": "Peacock butterfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/rusalka-pawik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_slimak-w-muszli-na-lisciu",
+    "title": "Snail on a leaf",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/slimak-w-muszli-na-lisciu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_stonoga",
+    "title": "Centipede",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/stonoga.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_swietlik",
+    "title": "Firefly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/swietlik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_trzmiel",
+    "title": "Bumblebee",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/trzmiel.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_wazka",
+    "title": "Dragonfly",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/wazka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_zaba-na-lisciu-lilii",
+    "title": "Frog on a lily pad",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/zaba-na-lisciu-lilii.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_zielona-gasienica-na-jablku",
+    "title": "Caterpillar on an apple",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/zielona-gasienica-na-jablku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_zuk-gnojnik",
+    "title": "Dung beetle",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/zuk-gnojnik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_owady_zuk",
+    "title": "Little beetle",
+    "category": "Bugs",
+    "kind": "svg",
+    "src": "pastelki/svg/owady/zuk.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_airplane",
+    "title": "Airplane",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/airplane.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_autobus",
+    "title": "Bus",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/autobus.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_balon-na-gorace-powietrze",
+    "title": "Hot air balloon",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/balon-na-gorace-powietrze.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_bicycle",
+    "title": "Bicycle",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/bicycle.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_boat",
+    "title": "Boat",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/boat.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_car",
+    "title": "Car",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/car.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_czerwony-autobus-pietrowy",
+    "title": "Double-decker bus",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/czerwony-autobus-pietrowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_dzieciecy-wozek",
+    "title": "Doll's pram",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/dzieciecy-wozek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_dzwig",
+    "title": "Crane",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/dzwig.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_helikopter",
+    "title": "Helicopter",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/helikopter.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_koparka-bohatera",
+    "title": "Excavator",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/koparka-bohatera.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_koparka",
+    "title": "Excavator",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/koparka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_maly-woz-z-dynia",
+    "title": "Pumpkin cart",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/maly-woz-z-dynia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_parowoz",
+    "title": "Steam train",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/parowoz.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_rakieta",
+    "title": "Rocket",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/rakieta.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_statek-parowy",
+    "title": "Steamboat",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/statek-parowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_szczeniak-w-lodce",
+    "title": "Puppy in a boat",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/szczeniak-w-lodce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_train",
+    "title": "Train",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/train.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_traktor",
+    "title": "Tractor",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/traktor.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_tramwaj",
+    "title": "Tram",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/tramwaj.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_woz-policyjny",
+    "title": "Police car",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/woz-policyjny.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_woz-strazacki",
+    "title": "Fire truck",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/woz-strazacki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_woz-z-lodami",
+    "title": "Ice cream truck",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/woz-z-lodami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_woz-z-sianem",
+    "title": "Hay cart",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/woz-z-sianem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_zolta-ciezarowka",
+    "title": "Yellow truck",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/zolta-ciezarowka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_zolta-koparko-ladowarka",
+    "title": "Yellow backhoe loader",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/zolta-koparko-ladowarka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_pojazdy_zolta-lodz-podwodna",
+    "title": "Yellow submarine",
+    "category": "Vehicles",
+    "kind": "svg",
+    "src": "pastelki/svg/pojazdy/zolta-lodz-podwodna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_balwan-na-lyzwach",
+    "title": "Snowman ice skating",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/balwan-na-lyzwach.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_banki-mydlane",
+    "title": "Soap bubbles",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/banki-mydlane.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_dmuchane-kolko-do-plywania",
+    "title": "Swim ring",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/dmuchane-kolko-do-plywania.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_duza-czerwona-pilka",
+    "title": "Big red ball",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/duza-czerwona-pilka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_dzwonek-rowerowy",
+    "title": "Bicycle bell",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/dzwonek-rowerowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_hulajnoga-dla-misia",
+    "title": "Teddy bear on a scooter",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/hulajnoga-dla-misia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_hulajnoga",
+    "title": "Scooter",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/hulajnoga.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_hustawka",
+    "title": "Swing",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/hustawka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_kask-rowerowy",
+    "title": "Bicycle helmet",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/kask-rowerowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_koparka-piaskowa",
+    "title": "Toy digger",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/koparka-piaskowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_krokiet",
+    "title": "Croquet",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/krokiet.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_lopata-do-sniegu",
+    "title": "Snow shovel",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/lopata-do-sniegu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_lyzwa",
+    "title": "Ice skate",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/lyzwa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_maska-do-plywania",
+    "title": "Swim goggles",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/maska-do-plywania.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_piaskownica",
+    "title": "Sandbox",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/piaskownica.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_pilka-do-koszykowki",
+    "title": "Basketball",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/pilka-do-koszykowki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_pilka-nozna",
+    "title": "Football",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/pilka-nozna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_pilka-plazowa",
+    "title": "Beach ball",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/pilka-plazowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_rolka",
+    "title": "Roller skate",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/rolka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_rolki",
+    "title": "Roller skate",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/rolki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_rower-biegowy",
+    "title": "Balance bike",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/rower-biegowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_rurka-do-plywania",
+    "title": "Snorkel",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/rurka-do-plywania.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_sanki",
+    "title": "Sled",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/sanki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_skakanka",
+    "title": "Jump rope",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/skakanka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_trampolina",
+    "title": "Trampoline",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/trampolina.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_wrotki",
+    "title": "Roller skate",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/wrotki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_zjezdzalnia-dla-maluchow",
+    "title": "Slide",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/zjezdzalnia-dla-maluchow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_zjezdzalnia-wodna-z-kaczuszka",
+    "title": "Duck on a slide",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/zjezdzalnia-wodna-z-kaczuszka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_sport_zjezdzalnia",
+    "title": "Slide",
+    "category": "Sports",
+    "kind": "svg",
+    "src": "pastelki/svg/sport/zjezdzalnia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_adwentowy-lampion",
+    "title": "Advent lantern",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/adwentowy-lampion.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_aniolek",
+    "title": "Little angel",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/aniolek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_balon-z-usmiechem",
+    "title": "Smiling balloon",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/balon-z-usmiechem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_balony",
+    "title": "Balloons",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/balony.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_balwanek-z-miotla",
+    "title": "Snowman with a broom",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/balwanek-z-miotla.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_choinka",
+    "title": "Christmas tree",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/choinka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_choinkowa-bombka",
+    "title": "Christmas bauble",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/choinkowa-bombka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_ciastko-z-lukrem",
+    "title": "Iced cookie",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/ciastko-z-lukrem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_czapka-mikolaja",
+    "title": "Santa hat",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/czapka-mikolaja.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_domek-w-laponii",
+    "title": "Cabin in Lapland",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/domek-w-laponii.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_duzy-czerwony-balon",
+    "title": "Big red balloon",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/duzy-czerwony-balon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_dyniowa-lampa",
+    "title": "Pumpkin lantern",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/dyniowa-lampa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_dzwonek",
+    "title": "Bell",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/dzwonek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_elf",
+    "title": "Elf",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/elf.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_fajerwerk",
+    "title": "Firework",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/fajerwerk.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_gwiazda-betlejemska",
+    "title": "Star of Bethlehem",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/gwiazda-betlejemska.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_gwiazda-wigilijna",
+    "title": "Christmas star",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/gwiazda-wigilijna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_gwiazdka-zimowa",
+    "title": "Winter snowflake star",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/gwiazdka-zimowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_kalendarz-adwentowy",
+    "title": "Advent calendar",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/kalendarz-adwentowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_kapelusz-czarodzieja",
+    "title": "Wizard hat",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/kapelusz-czarodzieja.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_kolorowy-baner-z-choragiewkami",
+    "title": "Bunting flags",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/kolorowy-baner-z-choragiewkami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_koperta-do-mikolaja",
+    "title": "Envelope for Santa",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/koperta-do-mikolaja.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_krasnoludek",
+    "title": "Garden gnome",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/krasnoludek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_kubek-kakao",
+    "title": "Mug of hot cocoa",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/kubek-kakao.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_lampion",
+    "title": "Paper lantern",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/lampion.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_mikolaj",
+    "title": "Santa Claus",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/mikolaj.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_muffinka-z-wisienka",
+    "title": "Cupcake with a cherry",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/muffinka-z-wisienka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_pierniczek",
+    "title": "Gingerbread man",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/pierniczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_piskle-w-jajku",
+    "title": "Chick hatching from an egg",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/piskle-w-jajku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_renifer",
+    "title": "Reindeer",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/renifer.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_reniferek-buzka",
+    "title": "Reindeer face",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/reniferek-buzka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_sanie-mikolaja",
+    "title": "Santa's sleigh",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/sanie-mikolaja.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_skarpeta-swiateczna",
+    "title": "Christmas stocking",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/skarpeta-swiateczna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_swieca-adwentowa",
+    "title": "Advent candle",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/swieca-adwentowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_urodzinowa-swieczka",
+    "title": "Birthday candle",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/urodzinowa-swieczka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_wielkanocny-zajaczek",
+    "title": "Easter bunny",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/wielkanocny-zajaczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_wieniec-adwentowy",
+    "title": "Advent wreath",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/wieniec-adwentowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_witraz-aniolek",
+    "title": "Stained glass angel",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/witraz-aniolek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_witraz-gwiazda",
+    "title": "Stained glass star",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/witraz-gwiazda.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_witraz-lampion",
+    "title": "Stained glass lantern",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/witraz-lampion.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_witraz-swieca",
+    "title": "Stained glass candle",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/witraz-swieca.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_swieta_worek-z-prezentami",
+    "title": "Sack of presents",
+    "category": "Holidays",
+    "kind": "svg",
+    "src": "pastelki/svg/swieta/worek-z-prezentami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_bluza-z-kapturem",
+    "title": "Hoodie",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/bluza-z-kapturem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_boot",
+    "title": "Rain boot",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/boot.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_ciepla-czapka-dla-misia",
+    "title": "Teddy bear's winter hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/ciepla-czapka-dla-misia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_cieply-szalik-w-paski",
+    "title": "Striped scarf",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/cieply-szalik-w-paski.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_czapka-z-daszkiem",
+    "title": "Baseball cap",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/czapka-z-daszkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_czapka-z-pomponem",
+    "title": "Bobble hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/czapka-z-pomponem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_czapka-z-uszami",
+    "title": "Bear ear hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/czapka-z-uszami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_hat",
+    "title": "Hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/hat.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kapcie",
+    "title": "Slipper",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kapcie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kapelusz-czarodzieja-z-gwiazdkami",
+    "title": "Wizard hat with stars",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kapelusz-czarodzieja-z-gwiazdkami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kapelusz-kowbojski",
+    "title": "Cowboy hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kapelusz-kowbojski.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kapelusz-slomkowy",
+    "title": "Straw hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kapelusz-slomkowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kapelusz-z-piorkiem",
+    "title": "Feathered hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kapelusz-z-piorkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kolorowy-kostium-klauna",
+    "title": "Clown costume",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kolorowy-kostium-klauna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kombinezon-dinozaura",
+    "title": "Dinosaur onesie",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kombinezon-dinozaura.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kombinezon",
+    "title": "Romper",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kombinezon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_koszulka-w-paski",
+    "title": "Striped t-shirt",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/koszulka-w-paski.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_koszulka-z-kieszonka",
+    "title": "Pocket tee",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/koszulka-z-kieszonka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_koszulka-z-sercem",
+    "title": "Heart t-shirt",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/koszulka-z-sercem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_koszulka",
+    "title": "T-shirt",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/koszulka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kotek-w-kapeluszu",
+    "title": "Kitten in a hat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kotek-w-kapeluszu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_kozaczek",
+    "title": "Little boot",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/kozaczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_mitten",
+    "title": "Mitten",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/mitten.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_pizama",
+    "title": "Pyjamas",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/pizama.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_plaszcz",
+    "title": "Coat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/plaszcz.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_plaszczyk-przeciwdeszczowy",
+    "title": "Raincoat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/plaszczyk-przeciwdeszczowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_pomaranczowy-lis-zima-w-szaliku",
+    "title": "Fox in a scarf",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/pomaranczowy-lis-zima-w-szaliku.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_scarf",
+    "title": "Scarf",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/scarf.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_shoe",
+    "title": "Shoe",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/shoe.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_sock",
+    "title": "Sock",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/sock.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_spodenki",
+    "title": "Shorts",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/spodenki.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_spodniczka",
+    "title": "Pink skirt",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/spodniczka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_stokrotkowy-wianek",
+    "title": "Daisy crown",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/stokrotkowy-wianek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_sunglasses",
+    "title": "Sunglasses",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/sunglasses.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_sweter",
+    "title": "Sweater with a heart",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/sweter.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_sweterek-z-guzikami",
+    "title": "Cardigan with buttons",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/sweterek-z-guzikami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_ubrania_sztormiak-zolty-z-kapturem",
+    "title": "Yellow hooded raincoat",
+    "category": "Clothes",
+    "kind": "svg",
+    "src": "pastelki/svg/ubrania/sztormiak-zolty-z-kapturem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_autko-wyscigowe",
+    "title": "Toy race car",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/autko-wyscigowe.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_baczek",
+    "title": "Spinning top",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/baczek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_ball",
+    "title": "Ball",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/ball.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_balloon",
+    "title": "Balloon",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/balloon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_block",
+    "title": "Toy block",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/block.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_bucket",
+    "title": "Bucket",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/bucket.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_ciuchcia-z-klockami",
+    "title": "Toy train with blocks",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/ciuchcia-z-klockami.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_drum",
+    "title": "Drum",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/drum.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_gift",
+    "title": "Gift",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/gift.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_grzechotka",
+    "title": "Rattle",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/grzechotka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_gumowa-kaczuszka",
+    "title": "Rubber duck",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/gumowa-kaczuszka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_heart-toy",
+    "title": "Heart",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/heart-toy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_kaczka-na-kolkach-do-ciagniecia",
+    "title": "Pull-along duck",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/kaczka-na-kolkach-do-ciagniecia.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_kite",
+    "title": "Kite",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/kite.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_kon-na-biegunach",
+    "title": "Rocking horse",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/kon-na-biegunach.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_koparka-z-wiaderkiem",
+    "title": "Toy excavator",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/koparka-z-wiaderkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_koparka-zabawka-z-wiaderkiem",
+    "title": "Toy digger with a bucket",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/koparka-zabawka-z-wiaderkiem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_koparka-zabawka",
+    "title": "Toy digger",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/koparka-zabawka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_misio-w-czapce",
+    "title": "Teddy bear in a hat",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/misio-w-czapce.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_party-hat",
+    "title": "Party hat",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/party-hat.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_pluszowa-zyrafa",
+    "title": "Plush giraffe",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/pluszowa-zyrafa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_pluszowy-kotek",
+    "title": "Plush kitten",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/pluszowy-kotek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_pluszowy-krolik",
+    "title": "Plush bunny",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/pluszowy-krolik.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_pluszowy-pies",
+    "title": "Plush dog",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/pluszowy-pies.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_pluszowy-slon",
+    "title": "Plush elephant",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/pluszowy-slon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_rakieta-zabawka",
+    "title": "Toy rocket",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/rakieta-zabawka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_rowerek-trojkolowy",
+    "title": "Tricycle",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/rowerek-trojkolowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_shovel",
+    "title": "Shovel",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/shovel.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_snowman",
+    "title": "Snowman",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/snowman.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_teddy",
+    "title": "Teddy bear",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/teddy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_zabawkowy-pociag",
+    "title": "Toy train",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/zabawkowy-pociag.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_zolta-kaczka-na-kolkach",
+    "title": "Pull-along duck",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/zolta-kaczka-na-kolkach.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zabawki_zolty-kubeczek-z-kaczuszka",
+    "title": "Yellow duck cup",
+    "category": "Toys",
+    "kind": "svg",
+    "src": "pastelki/svg/zabawki/zolty-kubeczek-z-kaczuszka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_alpaka",
+    "title": "Alpaca",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/alpaka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bazancica-w-gniezdzie",
+    "title": "Pheasant hen on her nest",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bazancica-w-gniezdzie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bazant",
+    "title": "Pheasant",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bazant.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bear",
+    "title": "Bear",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bear.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bee",
+    "title": "Bee",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bee.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bird",
+    "title": "Little bird",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bird.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bobr",
+    "title": "Beaver",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bobr.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bocian-bialy",
+    "title": "White stork",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bocian-bialy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_bocian",
+    "title": "Stork",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/bocian.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_butterfly",
+    "title": "Butterfly",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/butterfly.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_cat",
+    "title": "Cat",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/cat.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_crow",
+    "title": "Crow",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/crow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_delfin",
+    "title": "Dolphin",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/delfin.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_dinosaur",
+    "title": "Dinosaur",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/dinosaur.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_dog",
+    "title": "Dog",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/dog.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_duck",
+    "title": "Duck",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/duck.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_dzieciol-duzy",
+    "title": "Great spotted woodpecker",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/dzieciol-duzy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_dzieciol",
+    "title": "Woodpecker",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/dzieciol.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_fish",
+    "title": "Fish",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/fish.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_flamingo",
+    "title": "Flamingo",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/flamingo.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_foka",
+    "title": "Seal",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/foka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_fox",
+    "title": "Fox",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/fox.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_frog",
+    "title": "Frog",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/frog.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_gil-samica",
+    "title": "Female bullfinch",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/gil-samica.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_gil",
+    "title": "Bullfinch",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/gil.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_giraffe",
+    "title": "Giraffe",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/giraffe.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_golab",
+    "title": "Pigeon",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/golab.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_hedgehog",
+    "title": "Hedgehog",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/hedgehog.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_hen",
+    "title": "Hen",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/hen.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_hipopotam",
+    "title": "Hippo",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/hipopotam.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_horse",
+    "title": "Horse",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/horse.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_jaskolka-dymowka",
+    "title": "Barn swallow",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/jaskolka-dymowka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_jednorozec",
+    "title": "Unicorn",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/jednorozec.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_jemioluszka",
+    "title": "Bohemian waxwing",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/jemioluszka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_jezozwierz",
+    "title": "Porcupine",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/jezozwierz.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kaczka-krzyzowka",
+    "title": "Mallard",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kaczka-krzyzowka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kangur",
+    "title": "Kangaroo",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kangur.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kapibara-2",
+    "title": "Capybara",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kapibara-2.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_koala",
+    "title": "Koala",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/koala.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kogut",
+    "title": "Rooster",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kogut.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kos",
+    "title": "Blackbird",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kos.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kot-drzemie",
+    "title": "Napping cat",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kot-drzemie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_kot-idzie",
+    "title": "Walking cat",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/kot-idzie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_krab",
+    "title": "Crab",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/krab.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_krokodyl-przyjazny-bez-zebow",
+    "title": "Friendly crocodile",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/krokodyl-przyjazny-bez-zebow.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_krowa",
+    "title": "Cow",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/krowa.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_labedz",
+    "title": "Swan",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/labedz.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_ladybug",
+    "title": "Ladybug",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/ladybug.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_lew",
+    "title": "Lion",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/lew.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_lis-polarny-latem",
+    "title": "Arctic fox in summer",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/lis-polarny-latem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_lis-polarny-zima",
+    "title": "Arctic fox in winter",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/lis-polarny-zima.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_malpka",
+    "title": "Monkey",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/malpka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_mazurek",
+    "title": "Tree sparrow",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/mazurek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_mouse",
+    "title": "Mouse",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/mouse.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_nosorozec",
+    "title": "Rhinoceros",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/nosorozec.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_octopus",
+    "title": "Octopus",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/octopus.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_osiolek",
+    "title": "Donkey",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/osiolek.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_owieczka-po-strzyzeniu",
+    "title": "Sheep after shearing",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/owieczka-po-strzyzeniu.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_owl",
+    "title": "Owl",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/owl.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_panda",
+    "title": "Panda",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/panda.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_pardwa-latem",
+    "title": "Ptarmigan in summer",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/pardwa-latem.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_pardwa-zima",
+    "title": "Ptarmigan in winter",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/pardwa-zima.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_parrot",
+    "title": "Parrot",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/parrot.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_pelikan",
+    "title": "Pelican",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/pelikan.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_penguin",
+    "title": "Penguin",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/penguin.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_pig",
+    "title": "Pig",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/pig.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_pingwinek-na-lodzie",
+    "title": "Penguin on the ice",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/pingwinek-na-lodzie.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_pingwinek-z-kokardka",
+    "title": "Penguin with a bow tie",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/pingwinek-z-kokardka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_rabbit",
+    "title": "Rabbit",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/rabbit.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_sarna",
+    "title": "Roe deer",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/sarna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_sheep",
+    "title": "Sheep",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/sheep.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_sikora-bogatka",
+    "title": "Great tit",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/sikora-bogatka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_slon",
+    "title": "Elephant",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/slon.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_snail",
+    "title": "Snail",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/snail.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_sojka",
+    "title": "Eurasian jay",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/sojka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_squirrel",
+    "title": "Squirrel",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/squirrel.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_turtle",
+    "title": "Turtle",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/turtle.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_tygrys",
+    "title": "Tiger",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/tygrys.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_whale",
+    "title": "Whale",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/whale.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_worm",
+    "title": "Worm",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/worm.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_wrobel",
+    "title": "House sparrow",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/wrobel.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zaba-z-wielkimi-oczami-2",
+    "title": "Big-eyed frog",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zaba-z-wielkimi-oczami-2.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zajac",
+    "title": "Hare",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zajac.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zebra-2",
+    "title": "Zebra",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zebra-2.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zlota-rybka",
+    "title": "Goldfish",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zlota-rybka.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zolna",
+    "title": "Bee-eater",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zolna.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zolw-ladowy",
+    "title": "Tortoise",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zolw-ladowy.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zuraw",
+    "title": "Crane",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zuraw.svg",
+    "steps": 1
+  },
+  {
+    "id": "pk_zwierzeta_zyrafa-maluch-z-kokardka",
+    "title": "Baby giraffe with a bow",
+    "category": "Animals",
+    "kind": "svg",
+    "src": "pastelki/svg/zwierzeta/zyrafa-maluch-z-kokardka.svg",
+    "steps": 1
+  }
+]

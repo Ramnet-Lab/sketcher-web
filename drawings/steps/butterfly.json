@@ -1,0 +1,266 @@
+{
+  "title": "Красива пеперуда",
+  "canvas": [
+    160,
+    128
+  ],
+  "steps": [
+    {
+      "instruction": "Нарисувай главичката и телцето на пеперудата.",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "box": [
+            72,
+            28,
+            88,
+            44
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            73,
+            44,
+            87,
+            102
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Draw the butterfly's head and body."
+    },
+    {
+      "instruction": "Добави големите горни крилца.",
+      "shapes": [
+        {
+          "type": "cubic",
+          "points": [
+            [
+              73,
+              52
+            ],
+            [
+              24,
+              14
+            ],
+            [
+              14,
+              62
+            ],
+            [
+              73,
+              70
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              87,
+              52
+            ],
+            [
+              136,
+              14
+            ],
+            [
+              146,
+              62
+            ],
+            [
+              87,
+              70
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add the big upper wings."
+    },
+    {
+      "instruction": "Нарисувай долните крилца.",
+      "shapes": [
+        {
+          "type": "cubic",
+          "points": [
+            [
+              73,
+              72
+            ],
+            [
+              26,
+              76
+            ],
+            [
+              36,
+              118
+            ],
+            [
+              74,
+              92
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              87,
+              72
+            ],
+            [
+              134,
+              76
+            ],
+            [
+              124,
+              118
+            ],
+            [
+              86,
+              92
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Draw the lower wings."
+    },
+    {
+      "instruction": "Добави мустачетата и усмивчицата.",
+      "shapes": [
+        {
+          "type": "cubic",
+          "points": [
+            [
+              76,
+              28
+            ],
+            [
+              68,
+              12
+            ],
+            [
+              58,
+              10
+            ],
+            [
+              56,
+              18
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              84,
+              28
+            ],
+            [
+              92,
+              12
+            ],
+            [
+              102,
+              10
+            ],
+            [
+              104,
+              18
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            76,
+            33,
+            78,
+            35
+          ],
+          "width": 1,
+          "fill": true
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            82,
+            33,
+            84,
+            35
+          ],
+          "width": 1,
+          "fill": true
+        },
+        {
+          "type": "arc",
+          "box": [
+            76,
+            35,
+            84,
+            41
+          ],
+          "start": 20,
+          "end": 160,
+          "width": 1
+        }
+      ],
+      "instruction_en": "Add the antennae and smile."
+    },
+    {
+      "instruction": "Украси крилцата с кръгчета!",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "box": [
+            38,
+            40,
+            56,
+            58
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            104,
+            40,
+            122,
+            58
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            48,
+            82,
+            60,
+            94
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            100,
+            82,
+            112,
+            94
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Decorate the wings with circles!"
+    }
+  ],
+  "title_en": "Pretty Butterfly"
+}
