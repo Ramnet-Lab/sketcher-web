@@ -1,0 +1,355 @@
+// End-to-end checks for the UI. The three modules other workers own are
+// replaced by the stubs in ./stubs, and navigator.bluetooth by an in-page mock.
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const stub = (name) => readFileSync(new URL(`./stubs/${name}`, import.meta.url), "utf8");
+
+async function routeStubs(page, manifest = stub("manifest.json")) {
+  for (const mod of ["ble.js", "library.js", "protocol.js"]) {
+    await page.route(`**/src/${mod}`, (route) =>
+      route.fulfill({ contentType: "text/javascript", body: stub(mod) }),
+    );
+  }
+  await page.route("**/drawings/manifest.json", (route) =>
+    route.fulfill({ contentType: "application/json", body: manifest }),
+  );
+}
+
+// Fake Web Bluetooth: a device with one characteristic that counts writes and
+// can push notifications (used for the projector's arrow buttons).
+function mockBluetooth() {
+  const bt = { writes: 0 };
+  window.__bt = bt;
+  const char = new EventTarget();
+  char.value = null;
+  char.writeValueWithoutResponse = async () => {
+    if (bt.failAt != null && bt.writes >= bt.failAt) throw new Error("GATT operation failed");
+    bt.writes++;
+    await new Promise((r) => setTimeout(r, 2));
+  };
+  char.startNotifications = async () => char;
+  const service = { getCharacteristic: async () => char };
+  const device = new EventTarget();
+  device.name = "smART_sketcher2.0";
+  const server = { getPrimaryService: async () => service };
+  device.gatt = {
+    connected: false,
+    async connect() {
+      this.connected = true;
+      return server;
+    },
+    disconnect() {
+      this.connected = false;
+      device.dispatchEvent(new Event("gattserverdisconnected"));
+    },
+  };
+  Object.defineProperty(navigator, "bluetooth", {
+    configurable: true,
+    value: {
+      requestDevice: async () => {
+        if (bt.requestError) {
+          const e = new Error(bt.requestError.message);
+          e.name = bt.requestError.name;
+          throw e;
+        }
+        return device;
+      },
+      getAvailability: async () => true,
+    },
+  });
+  window.__pressProjectorButton = (action) => {
+    char.value = new DataView(new TextEncoder().encode(action).buffer);
+    char.dispatchEvent(new Event("characteristicvaluechanged"));
+  };
+}
+
+async function open(page, { bluetooth = true, count = 22, manifest } = {}) {
+  await routeStubs(page, manifest);
+  if (bluetooth) await page.addInitScript(mockBluetooth);
+  else await page.addInitScript(() => Object.defineProperty(navigator, "bluetooth", { configurable: true, value: undefined }));
+  await page.goto("/index.html");
+  await expect(page.locator("#gallery .tile")).toHaveCount(count);
+}
+
+async function connect(page) {
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.locator("#conn-state")).toHaveText("Connected");
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
+}
+
+const writes = (page) => page.evaluate(() => window.__bt.writes);
+
+/** Pixel stats of the projection preview canvas. */
+const previewStats = (page) =>
+  page.evaluate(() => {
+    const d = document.getElementById("preview").getContext("2d").getImageData(0, 0, 160, 128).data;
+    let dark = 0, red = 0, other = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      if (r > 200 && g < 60 && b < 60) red++;
+      else if (r < 60 && g < 60 && b < 60) dark++;
+      if (!((r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255))) other++;
+    }
+    return { dark, red, other };
+  });
+
+test("unsupported browser gets a clear message", async ({ page }) => {
+  await open(page, { bluetooth: false });
+  await expect(page.locator("#support-banner")).toBeVisible();
+  await expect(page.locator("#support-banner")).toContainText("Chrome or Edge");
+  await expect(page.getByRole("button", { name: "Connect" })).toBeDisabled();
+  // The gallery still works for looking at pictures.
+  await page.locator('.tile[data-id="cat"]').click();
+  await expect(page.locator("#preview-caption")).toHaveText("Cat");
+  await expect(page.locator("#send-btn")).toBeDisabled();
+});
+
+test("connect and disconnect", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#support-banner")).toBeHidden();
+  await expect(page.locator("#brightness")).toBeDisabled();
+  await connect(page);
+  await expect(page.locator("#brightness")).toBeEnabled();
+  await page.locator("#brightness").fill("50");
+  await expect.poll(() => writes(page)).toBe(1);
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+  await expect(page.locator("#conn-error")).toBeHidden();
+});
+
+test("gallery filter, search and pick", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#gallery-status")).toHaveText("22 pictures");
+  await page.locator(".chip", { hasText: "vehicles" }).click();
+  await expect(page.locator("#gallery li:not([hidden])")).toHaveCount(6);
+  await page.locator(".chip", { hasText: "All" }).click();
+  await page.locator("#search").fill("rainb");
+  await expect(page.locator("#gallery li:not([hidden])")).toHaveCount(1);
+  await page.locator("#search").fill("zzz");
+  await expect(page.locator("#gallery-status")).toContainText("No pictures match");
+  await page.locator("#search").fill("");
+
+  await page.locator('.tile[data-id="cat"]').click();
+  await expect(page.locator('.tile[data-id="cat"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#preview-caption")).toHaveText("Cat");
+  await expect(page.locator("#preview-empty")).toBeHidden();
+  await expect(page.locator("#step-player")).toBeHidden();
+  expect((await previewStats(page)).dark).toBeGreaterThan(20);
+  await expect(page.locator(".tile.is-ready").first()).toBeVisible();
+});
+
+test("651 pictures: thumbnails render lazily while scrolling", async ({ page }) => {
+  const big = Array.from({ length: 651 }, (_, i) => ({
+    id: `d${i}`, title: `Drawing ${i}`, category: ["animals", "food", "space"][i % 3], kind: "svg", src: `d${i}.svg`, steps: 1,
+  }));
+  await open(page, { count: 651, manifest: JSON.stringify(big) });
+  await expect(page.locator("#gallery-status")).toHaveText("651 pictures");
+  await expect.poll(() => page.evaluate(() => globalThis.__renders || 0)).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  const first = await page.evaluate(() => globalThis.__renders);
+  expect(first).toBeLessThan(100);
+  await page.locator('.tile[data-id="d600"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('.tile[data-id="d600"]')).toHaveClass(/is-ready/);
+  expect(await page.evaluate(() => globalThis.__renders)).toBeLessThan(651);
+});
+
+test("step player: prev/next, auto-send, projector buttons", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.locator('.tile[data-id="unicorn"]').click();
+  await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
+  await expect(page.locator("#step-prev")).toBeDisabled();
+  expect((await previewStats(page)).red).toBeGreaterThan(10);
+
+  await page.locator("#step-next").click();
+  await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
+  await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+  expect(await writes(page)).toBe(128);
+
+  await page.locator("#step-prev").click();
+  await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
+  await expect.poll(() => writes(page)).toBe(256);
+
+  // The projector's own arrow button advances and sends.
+  await page.evaluate(() => window.__pressProjectorButton("next"));
+  await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
+  await expect.poll(() => writes(page)).toBe(384);
+  await page.evaluate(() => window.__pressProjectorButton("prev"));
+  await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
+
+  await page.locator("#step-whole").click();
+  await expect(page.locator("#step-label")).toHaveText("Whole picture");
+  await expect.poll(async () => (await previewStats(page)).red).toBe(0);
+});
+
+async function makePng(page) {
+  const dataUrl = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 400;
+    c.height = 200;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#87ceeb";
+    ctx.fillRect(0, 0, 400, 200);
+    ctx.fillStyle = "#ffd700";
+    ctx.beginPath();
+    ctx.arc(120, 100, 60, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#2e8b57";
+    ctx.fillRect(220, 60, 120, 120);
+    return c.toDataURL("image/png");
+  });
+  return Buffer.from(dataUrl.split(",")[1], "base64");
+}
+
+test("upload a picture, change style, send with progress", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: await makePng(page) });
+  await expect(page.locator("#preview-caption")).toHaveText("sunny.png");
+  expect((await previewStats(page)).other).toBeGreaterThan(1000); // colour photo
+
+  await page.locator("label", { hasText: "Outline" }).click();
+  await expect(page.locator("#level-row")).toBeVisible();
+  await expect(page.locator("#level-label")).toHaveText("Detail");
+  await expect.poll(async () => (await previewStats(page)).other).toBe(0);
+  expect((await previewStats(page)).dark).toBeGreaterThan(50);
+
+  await page.locator("label", { hasText: "Fill and crop" }).click();
+  await page.locator("label", { hasText: "Black & white" }).click();
+  await expect(page.locator("#level-label")).toHaveText("Darkness");
+
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#send-btn")).toBeDisabled();
+  await expect(page.locator("#file-input")).toBeDisabled();
+  await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+  await expect(page.locator("#send-btn")).toBeEnabled();
+  expect(await page.locator("#progress-bar").evaluate((e) => e.style.width)).toBe("100%");
+  expect(await writes(page)).toBe(128);
+
+  // What was sent is exactly what the preview shows.
+  const same = await page.evaluate(() => {
+    const a = document.getElementById("preview").getContext("2d").getImageData(0, 0, 160, 128).data;
+    const b = window.__lastSentImage.data;
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  });
+  expect(same).toBe(true);
+});
+
+test("send error is shown inline", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.locator('.tile[data-id="cat"]').click();
+  // Make the fake projector fail part-way through the picture.
+  await page.evaluate(() => (window.__bt.failAt = 40));
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#send-error")).toContainText("GATT operation failed");
+  await expect(page.locator("#progress-text")).toHaveText("Stopped at 40/128");
+  await expect(page.locator("#send-btn")).toBeEnabled();
+});
+
+test("chooser cancel is quiet, other connect errors are shown", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window.__bt.requestError = { name: "NotFoundError", message: "User cancelled the requestDevice() chooser." }));
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+  await expect(page.locator("#conn-error")).toBeHidden();
+  await page.evaluate(() => (window.__bt.requestError = { name: "NotFoundError", message: "No Services matching UUID found in Device." }));
+  await page.getByRole("button", { name: "Connect" }).click();
+  await expect(page.locator("#conn-error")).toContainText("No Services matching UUID");
+});
+
+test("disconnect during a send cancels it without an error", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.locator('.tile[data-id="cat"]').click();
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#send-btn")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.locator("#progress-text")).toContainText("Sending cancelled at");
+  await expect(page.locator("#send-error")).toBeHidden();
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+});
+
+test("step change in flight: Send waits, label and pixels change together", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.locator('.tile[data-id="unicorn"]').click();
+  await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
+  await expect(page.locator("#send-btn")).toBeEnabled();
+  await page.evaluate(() => (globalThis.__renderDelay = 400));
+  await page.locator("#step-next").click();
+  await expect(page.locator("#send-btn")).toBeDisabled();
+  await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
+  await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
+  await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+
+  // A failed render leaves the previous step in place.
+  await page.evaluate(() => {
+    globalThis.__renderDelay = 0;
+    globalThis.__renderFail = true;
+  });
+  await page.locator("#step-next").click();
+  await expect(page.locator("#send-error")).toContainText("render failed");
+  await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
+  await expect(page.locator("#send-btn")).toBeEnabled();
+});
+
+test("switching to My picture during a step render does not send the photo", async ({ page }) => {
+  await open(page);
+  await connect(page);
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: await makePng(page) });
+  await page.getByRole("tab", { name: /Pictures/ }).click();
+  await page.locator('.tile[data-id="unicorn"]').click();
+  await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
+  await page.evaluate(() => (globalThis.__renderDelay = 300));
+  await page.locator("#step-next").click();
+  await page.getByRole("tab", { name: /My picture/ }).click();
+  await page.waitForTimeout(600);
+  expect(await writes(page)).toBe(0);
+  await page.getByRole("tab", { name: /Pictures/ }).click();
+  await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
+});
+
+test("picking an already drawn whole picture does not render it again", async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.tile[data-id="cat"]')).toHaveClass(/is-ready/);
+  const before = await page.evaluate(() => globalThis.__renders);
+  await page.locator('.tile[data-id="cat"]').click();
+  await expect(page.locator("#preview-caption")).toHaveText("Cat");
+  expect((await previewStats(page)).dark).toBeGreaterThan(20);
+  expect(await page.evaluate(() => globalThis.__renders)).toBe(before);
+});
+
+test("landscape phone: projector card is not sticky, Send reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 915, height: 412 });
+  await open(page);
+  expect(await page.locator(".projector").evaluate((e) => getComputedStyle(e).position)).toBe("static");
+  await page.locator("#brightness").scrollIntoViewIfNeeded();
+  await expect(page.locator("#brightness")).toBeInViewport();
+});
+
+for (const [name, viewport] of [
+  ["desktop", { width: 1280, height: 860 }],
+  ["phone", { width: 393, height: 851 }],
+]) {
+  test(`screenshot ${name}`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await open(page);
+    await connect(page);
+    await page.locator('.tile[data-id="unicorn"]').click();
+    await page.locator("#step-next").click();
+    await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: false });
+    await page.screenshot({ path: testInfo.outputPath(`${name}-full.png`), fullPage: true });
+
+    await page.getByRole("tab", { name: /My picture/ }).click();
+    await page.locator("#file-input").setInputFiles({ name: "sunny.png", mimeType: "image/png", buffer: await makePng(page) });
+    await page.locator("label", { hasText: "Outline" }).click();
+    await page.screenshot({ path: testInfo.outputPath(`${name}-mine.png`), fullPage: true });
+  });
+}

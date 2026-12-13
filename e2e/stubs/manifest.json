@@ -1,0 +1,178 @@
+[
+ {
+  "id": "cat",
+  "title": "Cat",
+  "category": "animals",
+  "kind": "svg",
+  "src": "cat.svg",
+  "steps": 1
+ },
+ {
+  "id": "unicorn",
+  "title": "Unicorn",
+  "category": "animals",
+  "kind": "steps",
+  "src": "unicorn.json",
+  "steps": 5
+ },
+ {
+  "id": "dog",
+  "title": "Dog",
+  "category": "animals",
+  "kind": "svg",
+  "src": "dog.svg",
+  "steps": 1
+ },
+ {
+  "id": "bunny",
+  "title": "Bunny",
+  "category": "animals",
+  "kind": "svg",
+  "src": "bunny.svg",
+  "steps": 1
+ },
+ {
+  "id": "fish",
+  "title": "Fish",
+  "category": "animals",
+  "kind": "svg",
+  "src": "fish.svg",
+  "steps": 1
+ },
+ {
+  "id": "owl",
+  "title": "Owl",
+  "category": "animals",
+  "kind": "svg",
+  "src": "owl.svg",
+  "steps": 1
+ },
+ {
+  "id": "lion",
+  "title": "Lion",
+  "category": "animals",
+  "kind": "svg",
+  "src": "lion.svg",
+  "steps": 1
+ },
+ {
+  "id": "frog",
+  "title": "Frog",
+  "category": "animals",
+  "kind": "svg",
+  "src": "frog.svg",
+  "steps": 1
+ },
+ {
+  "id": "bear",
+  "title": "Bear",
+  "category": "animals",
+  "kind": "svg",
+  "src": "bear.svg",
+  "steps": 1
+ },
+ {
+  "id": "car",
+  "title": "Car",
+  "category": "vehicles",
+  "kind": "svg",
+  "src": "car.svg",
+  "steps": 1
+ },
+ {
+  "id": "rocket",
+  "title": "Rocket",
+  "category": "vehicles",
+  "kind": "svg",
+  "src": "rocket.svg",
+  "steps": 1
+ },
+ {
+  "id": "boat",
+  "title": "Boat",
+  "category": "vehicles",
+  "kind": "svg",
+  "src": "boat.svg",
+  "steps": 1
+ },
+ {
+  "id": "train",
+  "title": "Train",
+  "category": "vehicles",
+  "kind": "svg",
+  "src": "train.svg",
+  "steps": 1
+ },
+ {
+  "id": "plane",
+  "title": "Plane",
+  "category": "vehicles",
+  "kind": "svg",
+  "src": "plane.svg",
+  "steps": 1
+ },
+ {
+  "id": "bus",
+  "title": "Bus",
+  "category": "vehicles",
+  "kind": "svg",
+  "src": "bus.svg",
+  "steps": 1
+ },
+ {
+  "id": "flower",
+  "title": "Flower",
+  "category": "nature",
+  "kind": "svg",
+  "src": "flower.svg",
+  "steps": 1
+ },
+ {
+  "id": "tree",
+  "title": "Tree",
+  "category": "nature",
+  "kind": "svg",
+  "src": "tree.svg",
+  "steps": 1
+ },
+ {
+  "id": "sun",
+  "title": "Sun",
+  "category": "nature",
+  "kind": "svg",
+  "src": "sun.svg",
+  "steps": 1
+ },
+ {
+  "id": "rainbow",
+  "title": "Rainbow",
+  "category": "nature",
+  "kind": "svg",
+  "src": "rainbow.svg",
+  "steps": 1
+ },
+ {
+  "id": "cloud",
+  "title": "Cloud",
+  "category": "nature",
+  "kind": "svg",
+  "src": "cloud.svg",
+  "steps": 1
+ },
+ {
+  "id": "leaf",
+  "title": "Leaf",
+  "category": "nature",
+  "kind": "svg",
+  "src": "leaf.svg",
+  "steps": 1
+ },
+ {
+  "id": "house",
+  "title": "House",
+  "category": "nature",
+  "kind": "steps",
+  "src": "house.json",
+  "steps": 3
+ }
+]

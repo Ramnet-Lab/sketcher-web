@@ -1,0 +1,649 @@
+// Sketcher Studio: the page that ties the gallery, "my picture" and the projector together.
+import { isSupported, Sketcher } from "./ble.js";
+import { loadManifest, renderDrawing, stepCount } from "./library.js";
+import { placement, processImage, TARGET_WIDTH as W, TARGET_HEIGHT as H } from "./image-tools.js";
+
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  connState: $("conn-state"),
+  connectBtn: $("connect-btn"),
+  supportBanner: $("support-banner"),
+  connError: $("conn-error"),
+  preview: $("preview"),
+  previewEmpty: $("preview-empty"),
+  caption: $("preview-caption"),
+  stepPlayer: $("step-player"),
+  stepPrev: $("step-prev"),
+  stepNext: $("step-next"),
+  stepLabel: $("step-label"),
+  stepWhole: $("step-whole"),
+  sendBtn: $("send-btn"),
+  progressBar: $("progress-bar"),
+  progressText: $("progress-text"),
+  sendError: $("send-error"),
+  brightness: $("brightness"),
+  tabGallery: $("tab-gallery"),
+  tabMine: $("tab-mine"),
+  panelGallery: $("panel-gallery"),
+  panelMine: $("panel-mine"),
+  search: $("search"),
+  categories: $("categories"),
+  galleryStatus: $("gallery-status"),
+  gallery: $("gallery"),
+  dropzone: $("dropzone"),
+  fileInput: $("file-input"),
+  levelRow: $("level-row"),
+  levelLabel: $("level-label"),
+  level: $("level"),
+  invert: $("invert"),
+  uploadError: $("upload-error"),
+};
+
+const state = {
+  sketcher: null,
+  connected: false,
+  connecting: false,
+  sending: false,
+  // A step image that changed while another image was being sent; sent next.
+  resendImage: null,
+  // True between pressing Disconnect and the cancelled send finishing.
+  userDisconnected: false,
+  tab: "gallery",
+  // Gallery selection: entry, step (null = whole picture) and its rendered image.
+  sel: { entry: null, step: null, image: null },
+  // A gallery render in flight: { entry, step }. Send waits for it.
+  pending: null,
+  // "My picture": decoded source and the processed 160x128 image.
+  mine: { source: null, name: "", image: null },
+  uploadToken: 0,
+  entries: [],
+  entryById: new Map(),
+  category: "All",
+  renderToken: 0,
+};
+
+const previewCtx = el.preview.getContext("2d");
+
+// ---------- helpers ----------
+
+function show(node, yes) {
+  node.hidden = !yes;
+}
+
+function setError(node, message) {
+  node.textContent = message || "";
+  show(node, Boolean(message));
+}
+
+function friendlyError(err) {
+  const msg = (err && (err.message || String(err))) || "Something went wrong";
+  return msg.replace(/^Error:\s*/, "");
+}
+
+function toImageData(img) {
+  return img instanceof ImageData ? img : new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
+}
+
+function isSteps(entry) {
+  return Boolean(entry) && entry.kind === "steps" && stepCount(entry) > 1;
+}
+
+/** The image the projector would get right now (exactly what the preview shows). */
+function currentImage() {
+  return state.tab === "gallery" ? state.sel.image : state.mine.image;
+}
+
+// ---------- support / connection ----------
+
+function supportProblem() {
+  if (!window.isSecureContext) {
+    return "This page needs a secure connection to talk to the projector. Open it over https:// or from http://localhost.";
+  }
+  if (!isSupported()) {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) {
+      return "iPhone and iPad can't talk to the projector (no Web Bluetooth). Use Chrome or Edge on an Android phone or a computer.";
+    }
+    return "This browser can't talk to the projector (no Web Bluetooth). Please open this page in Chrome or Edge.";
+  }
+  return null;
+}
+
+function renderConnection() {
+  const s = el.connState;
+  s.classList.remove("pill-off", "pill-on", "pill-busy");
+  if (state.connecting) {
+    s.textContent = "Connecting…";
+    s.classList.add("pill-busy");
+  } else if (state.connected) {
+    s.textContent = "Connected";
+    s.classList.add("pill-on");
+  } else {
+    s.textContent = "Not connected";
+    s.classList.add("pill-off");
+  }
+  el.connectBtn.textContent = state.connected ? "Disconnect" : "Connect";
+  el.connectBtn.classList.toggle("btn-primary", !state.connected);
+  el.connectBtn.classList.toggle("btn-quiet", state.connected);
+  renderControls();
+}
+
+async function onConnectClick() {
+  setError(el.connError, "");
+  if (state.connected) {
+    state.connected = false;
+    state.userDisconnected = state.sending;
+    state.sketcher.disconnect();
+    renderConnection();
+    return;
+  }
+  if (!state.sketcher) {
+    state.sketcher = new Sketcher();
+    state.sketcher.addEventListener("disconnect", () => {
+      const was = state.connected;
+      state.connected = false;
+      renderConnection();
+      if (was) setError(el.connError, "The projector disconnected. Press Connect to try again.");
+    });
+    state.sketcher.addEventListener("button", (e) => onProjectorButton(e.detail && e.detail.action));
+  }
+  state.connecting = true;
+  renderConnection();
+  try {
+    await state.sketcher.connect();
+    state.connected = state.sketcher.connected !== false;
+  } catch (err) {
+    state.connected = false;
+    // Closing the device chooser is not an error worth showing. Other
+    // NotFoundErrors (e.g. a missing GATT service) are real problems.
+    const cancelled = err && err.name === "NotFoundError" && /cancel/i.test(err.message || "");
+    if (!cancelled) {
+      setError(el.connError, `Couldn't connect: ${friendlyError(err)}. Is the projector switched on and nearby?`);
+    }
+  } finally {
+    state.connecting = false;
+    renderConnection();
+  }
+}
+
+async function onBrightness() {
+  if (!state.connected) return;
+  try {
+    await state.sketcher.setBrightness(Number(el.brightness.value));
+  } catch (err) {
+    setError(el.sendError, `Couldn't change brightness: ${friendlyError(err)}`);
+  }
+}
+
+// ---------- preview and controls ----------
+
+function renderPreview() {
+  const img = currentImage();
+  if (img) {
+    previewCtx.putImageData(toImageData(img), 0, 0);
+  } else {
+    previewCtx.fillStyle = "#fff";
+    previewCtx.fillRect(0, 0, W, H);
+  }
+  show(el.previewEmpty, !img);
+  el.preview.classList.toggle("is-empty", !img);
+
+  let caption = "";
+  if (state.tab === "gallery" && state.sel.entry) caption = state.sel.entry.title;
+  else if (state.tab === "mine" && state.mine.image) caption = state.mine.name || "My picture";
+  el.caption.textContent = caption;
+
+  const steps = state.tab === "gallery" && isSteps(state.sel.entry);
+  show(el.stepPlayer, steps);
+  if (steps) {
+    const n = stepCount(state.sel.entry);
+    el.stepLabel.textContent = state.sel.step === null ? "Whole picture" : `Step ${state.sel.step + 1} of ${n}`;
+    el.stepWhole.textContent = state.sel.step === null ? "Back to step 1" : "Show whole picture";
+  }
+  renderControls();
+}
+
+function renderControls() {
+  const busy = state.sending;
+  const img = currentImage();
+  const pending = state.tab === "gallery" && Boolean(state.pending);
+  el.sendBtn.disabled = busy || pending || !state.connected || !img;
+  el.sendBtn.textContent = busy ? "Sending…" : "Send to projector";
+  // Disconnect stays available while sending, so a stalled projector can be cancelled.
+  el.connectBtn.disabled = state.connecting || Boolean(supportProblem());
+  el.brightness.disabled = busy || !state.connected;
+
+  const entry = state.sel.entry;
+  const n = isSteps(entry) ? stepCount(entry) : 1;
+  const step = state.sel.step;
+  el.stepPrev.disabled = busy || step === 0;
+  el.stepNext.disabled = busy || (step !== null && step >= n - 1);
+  el.stepWhole.disabled = busy;
+
+  for (const input of el.panelMine.querySelectorAll("input")) input.disabled = busy;
+  el.dropzone.classList.toggle("is-disabled", busy);
+  el.gallery.classList.toggle("is-disabled", busy);
+  el.search.disabled = busy;
+  for (const b of el.categories.querySelectorAll("button")) b.disabled = busy;
+  for (const b of el.gallery.querySelectorAll("button")) b.disabled = busy;
+  el.tabGallery.disabled = busy;
+  el.tabMine.disabled = busy;
+
+  if (!busy && !el.progressText.dataset.keep) {
+    el.progressText.textContent = !img
+      ? ""
+      : state.connected
+        ? "Ready to send"
+        : "Connect the projector to send";
+  }
+}
+
+function setProgress(done, total) {
+  el.progressBar.style.width = `${total ? (100 * done) / total : 0}%`;
+  el.progressText.textContent = `Sending… ${done}/${total}`;
+}
+
+async function send(img = currentImage()) {
+  if (!state.connected || !img) return;
+  if (state.sending) {
+    state.resendImage = img;
+    return;
+  }
+  state.sending = true;
+  state.resendImage = null;
+  state.userDisconnected = false;
+  setError(el.sendError, "");
+  el.progressText.dataset.keep = "1";
+  setProgress(0, H);
+  el.progressBar.classList.add("is-live");
+  renderControls();
+  let ok = false;
+  let lastDone = 0;
+  let lastTotal = H;
+  try {
+    await state.sketcher.sendImage(toImageData(img), {
+      onProgress: (done, total) => {
+        lastDone = done;
+        lastTotal = total;
+        setProgress(done, total);
+      },
+    });
+    ok = true;
+  } catch (err) {
+    if (!state.userDisconnected) setError(el.sendError, `Sending stopped: ${friendlyError(err)}`);
+  } finally {
+    state.sending = false;
+    el.progressBar.classList.remove("is-live");
+    el.progressText.textContent = ok
+      ? `Sent! ${lastDone}/${lastTotal}`
+      : state.userDisconnected
+        ? `Sending cancelled at ${lastDone}/${lastTotal}`
+        : `Stopped at ${lastDone}/${lastTotal}`;
+    state.userDisconnected = false;
+    renderControls();
+  }
+  const next = state.resendImage;
+  state.resendImage = null;
+  if (ok && next && state.connected) await send(next);
+}
+
+/** Something new is in the preview: clear the "sent" text so it doesn't lie. */
+function previewChanged() {
+  delete el.progressText.dataset.keep;
+  el.progressBar.style.width = "0%";
+  renderPreview();
+}
+
+// ---------- gallery ----------
+
+const thumbQueue = [];
+let thumbsActive = 0;
+const THUMB_CONCURRENCY = 3;
+
+function pumpThumbs() {
+  while (thumbsActive < THUMB_CONCURRENCY && thumbQueue.length) {
+    const { entry, canvas } = thumbQueue.shift();
+    thumbsActive++;
+    renderDrawing(entry)
+      .then((img) => {
+        canvas.getContext("2d").putImageData(toImageData(img), 0, 0);
+        canvas.closest(".tile")?.classList.add("is-ready");
+      })
+      .catch(() => canvas.closest(".tile")?.classList.add("is-broken"))
+      .finally(() => {
+        thumbsActive--;
+        pumpThumbs();
+      });
+  }
+}
+
+const thumbObserver = new IntersectionObserver(
+  (items) => {
+    for (const item of items) {
+      if (!item.isIntersecting) continue;
+      thumbObserver.unobserve(item.target);
+      const entry = state.entryById.get(item.target.dataset.id);
+      if (entry) thumbQueue.push({ entry, canvas: item.target.querySelector("canvas") });
+    }
+    pumpThumbs();
+  },
+  { rootMargin: "300px 0px" },
+);
+
+function buildGallery() {
+  state.entryById = new Map(state.entries.map((e) => [e.id, e]));
+  const frag = document.createDocumentFragment();
+  for (const entry of state.entries) {
+    const li = document.createElement("li");
+    li.dataset.id = entry.id;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tile";
+    btn.dataset.id = entry.id;
+    btn.setAttribute("aria-pressed", "false");
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    canvas.setAttribute("aria-hidden", "true");
+    const title = document.createElement("span");
+    title.className = "tile-title";
+    title.textContent = entry.title;
+    btn.append(canvas, title);
+    const n = stepCount(entry);
+    if (entry.kind === "steps" && n > 1) {
+      const badge = document.createElement("span");
+      badge.className = "tile-badge";
+      badge.textContent = `${n} steps`;
+      btn.append(badge);
+    }
+    li.append(btn);
+    frag.append(li);
+    thumbObserver.observe(btn);
+  }
+  el.gallery.replaceChildren(frag);
+
+  const cats = ["All", ...new Set(state.entries.map((e) => e.category).filter(Boolean))];
+  el.categories.replaceChildren(
+    ...cats.map((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = c;
+      b.dataset.category = c;
+      b.setAttribute("aria-pressed", String(c === state.category));
+      return b;
+    }),
+  );
+  filterGallery();
+}
+
+function filterGallery() {
+  const q = el.search.value.trim().toLowerCase();
+  let shown = 0;
+  for (const li of el.gallery.children) {
+    const entry = state.entryById.get(li.dataset.id);
+    const inCat = state.category === "All" || entry.category === state.category;
+    const hay = `${entry.title} ${entry.category} ${entry.id}`.toLowerCase();
+    const match = inCat && (!q || hay.includes(q));
+    li.hidden = !match;
+    if (match) shown++;
+  }
+  for (const b of el.categories.children) b.setAttribute("aria-pressed", String(b.dataset.category === state.category));
+  el.galleryStatus.textContent =
+    shown === state.entries.length
+      ? `${shown} pictures`
+      : shown
+        ? `${shown} of ${state.entries.length} pictures`
+        : "No pictures match. Try another word!";
+}
+
+/** Pixels of a tile's finished thumbnail (the whole picture), or null. */
+function tilePixels(id) {
+  const tile = el.gallery.querySelector(`.tile.is-ready[data-id="${CSS.escape(id)}"]`);
+  return tile ? tile.querySelector("canvas").getContext("2d").getImageData(0, 0, W, H) : null;
+}
+
+async function selectEntry(entry) {
+  for (const b of el.gallery.querySelectorAll(".tile")) b.setAttribute("aria-pressed", String(b.dataset.id === entry.id));
+  const step = isSteps(entry) ? 0 : null;
+  // A whole picture whose thumbnail is already drawn needs no second render.
+  const ready = step === null ? tilePixels(entry.id) : null;
+  if (ready) {
+    state.renderToken++;
+    state.pending = null;
+    state.sel = { entry, step, image: ready };
+    setError(el.sendError, "");
+    previewChanged();
+    return;
+  }
+  state.sel = { entry, step, image: null };
+  previewChanged();
+  await showDrawing(entry, step, { autoSend: false });
+}
+
+/**
+ * Render a gallery drawing and only then make it current: the step label,
+ * the preview and what Send sends always change together. If the person
+ * moved on (another picture, step or tab) the result is dropped.
+ */
+async function showDrawing(entry, step, { autoSend }) {
+  const token = ++state.renderToken;
+  state.pending = { entry, step };
+  renderControls();
+  let img;
+  try {
+    img = await renderDrawing(entry, step);
+  } catch (err) {
+    if (token === state.renderToken) {
+      state.pending = null;
+      setError(el.sendError, `Couldn't draw that picture: ${friendlyError(err)}`);
+      renderPreview();
+    }
+    return;
+  }
+  if (token !== state.renderToken) return;
+  state.pending = null;
+  state.sel = { entry, step, image: img };
+  setError(el.sendError, "");
+  previewChanged();
+  if (autoSend && state.connected && state.tab === "gallery") await send(img);
+}
+
+function goToStep(step) {
+  const entry = state.sel.entry;
+  if (!isSteps(entry)) return;
+  const n = stepCount(entry);
+  if (step !== null) step = Math.max(0, Math.min(n - 1, step));
+  const shown = state.pending ? state.pending.step : state.sel.step;
+  if (step === shown) return;
+  return showDrawing(entry, step, { autoSend: true });
+}
+
+function stepBy(delta) {
+  const n = stepCount(state.sel.entry);
+  // Count from the step on its way, so quick double presses move two steps.
+  const cur = state.pending ? state.pending.step : state.sel.step;
+  const next = cur === null ? (delta > 0 ? 0 : n - 1) : cur + delta;
+  return goToStep(next);
+}
+
+function onProjectorButton(action) {
+  // The projector's own arrows move through the steps of the drawing on screen.
+  if (state.tab !== "gallery" || !isSteps(state.sel.entry)) return;
+  if (action === "next") stepBy(1);
+  else if (action === "prev") stepBy(-1);
+}
+
+async function initGallery() {
+  try {
+    state.entries = await loadManifest();
+    buildGallery();
+  } catch (err) {
+    el.galleryStatus.textContent = `Couldn't load the pictures: ${friendlyError(err)}`;
+  }
+}
+
+// ---------- my picture ----------
+
+async function decodeImage(file) {
+  if (!file || !file.type.startsWith("image/")) throw new Error("That file isn't a picture");
+  if ("createImageBitmap" in window) {
+    try {
+      return await createImageBitmap(file);
+    } catch {
+      // Fall back to an <img> below (some formats, e.g. SVG, need it).
+    }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function sourceSize(src) {
+  return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height };
+}
+
+function readOptions() {
+  const how = el.panelMine.querySelector('input[name="placement"]:checked').value;
+  const mode = el.panelMine.querySelector('input[name="mode"]:checked').value;
+  // Outline slider reads as "more detail" to the right, so flip it.
+  const raw = Number(el.level.value);
+  const level = mode === "outline" ? 255 - raw : raw;
+  return { how, mode, level, invert: el.invert.checked };
+}
+
+function rebuildMine() {
+  const opts = readOptions();
+  show(el.levelRow, opts.mode !== "color");
+  el.levelLabel.textContent = opts.mode === "outline" ? "Detail" : "Darkness";
+  const src = state.mine.source;
+  if (!src) return;
+  const { w, h } = sourceSize(src);
+  const p = placement(w, h, opts.how);
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, p.sx, p.sy, p.sw, p.sh, p.dx, p.dy, p.dw, p.dh);
+  const region = { x: p.dx, y: p.dy, width: p.dw, height: p.dh };
+  const out = processImage(ctx.getImageData(0, 0, W, H), { ...opts, region });
+  state.mine.image = new ImageData(out.data, W, H);
+  previewChanged();
+}
+
+async function useFile(file) {
+  // Only the newest picture counts: a slow decode of an earlier, bigger
+  // photo must not replace it or switch tabs afterwards.
+  const token = ++state.uploadToken;
+  setError(el.uploadError, "");
+  try {
+    const source = await decodeImage(file);
+    if (token !== state.uploadToken) return;
+    state.mine.source = source;
+    state.mine.name = file.name || "Pasted picture";
+    setTab("mine");
+    rebuildMine();
+  } catch (err) {
+    if (token !== state.uploadToken) return;
+    setError(el.uploadError, `Couldn't open that picture: ${friendlyError(err)}`);
+  }
+}
+
+// ---------- tabs ----------
+
+function setTab(tab) {
+  state.tab = tab;
+  el.tabGallery.setAttribute("aria-selected", String(tab === "gallery"));
+  el.tabMine.setAttribute("aria-selected", String(tab === "mine"));
+  show(el.panelGallery, tab === "gallery");
+  show(el.panelMine, tab === "mine");
+  previewChanged();
+}
+
+// ---------- wiring ----------
+
+function wire() {
+  el.connectBtn.addEventListener("click", onConnectClick);
+  el.sendBtn.addEventListener("click", () => send());
+  el.brightness.addEventListener("change", onBrightness);
+  el.stepPrev.addEventListener("click", () => stepBy(-1));
+  el.stepNext.addEventListener("click", () => stepBy(1));
+  el.stepWhole.addEventListener("click", () => {
+    const cur = state.pending ? state.pending.step : state.sel.step;
+    goToStep(cur === null ? 0 : null);
+  });
+
+  el.tabGallery.addEventListener("click", () => setTab("gallery"));
+  el.tabMine.addEventListener("click", () => setTab("mine"));
+
+  el.search.addEventListener("input", filterGallery);
+  el.categories.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-category]");
+    if (!b) return;
+    state.category = b.dataset.category;
+    filterGallery();
+  });
+  el.gallery.addEventListener("click", (e) => {
+    const b = e.target.closest(".tile");
+    if (!b || state.sending) return;
+    const entry = state.entryById.get(b.dataset.id);
+    if (entry) selectEntry(entry);
+  });
+
+  el.fileInput.addEventListener("change", () => {
+    const f = el.fileInput.files && el.fileInput.files[0];
+    if (f) useFile(f);
+    el.fileInput.value = "";
+  });
+  for (const type of ["dragenter", "dragover"]) {
+    el.dropzone.addEventListener(type, (e) => {
+      e.preventDefault();
+      el.dropzone.classList.add("is-over");
+    });
+  }
+  el.dropzone.addEventListener("dragleave", () => el.dropzone.classList.remove("is-over"));
+  el.dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    el.dropzone.classList.remove("is-over");
+    const f = [...(e.dataTransfer?.files || [])].find((x) => x.type.startsWith("image/"));
+    if (f) useFile(f);
+    else setError(el.uploadError, "Drop a picture file (JPG, PNG, …)");
+  });
+  // Dropping anywhere else shouldn't navigate away from the app.
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => e.preventDefault());
+  document.addEventListener("paste", (e) => {
+    if (state.sending) return;
+    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+    if (!item) return;
+    e.preventDefault();
+    useFile(item.getAsFile());
+  });
+  el.panelMine.addEventListener("change", (e) => {
+    if (e.target.matches('input[name="placement"], input[name="mode"], #invert, #level')) rebuildMine();
+  });
+  el.level.addEventListener("input", rebuildMine);
+}
+
+function init() {
+  const problem = supportProblem();
+  setError(el.supportBanner, problem);
+  wire();
+  renderConnection();
+  renderPreview();
+  rebuildMine();
+  initGallery();
+}
+
+init();
