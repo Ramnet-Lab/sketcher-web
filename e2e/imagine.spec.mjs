@@ -16,7 +16,22 @@ async function routeStubs(page) {
 }
 
 // Fake projector (same shape as app.spec.mjs) and a speech synthesizer that records what is said.
-function fakes({ speech = true } = {}) {
+function fakes({ speech = true, recorder = false, micDenied = false } = {}) {
+  // Real Chromium recording with a fake microphone (see playwright.config.mjs), or none at all.
+  window.__gum = 0;
+  window.__streams = [];
+  if (!recorder) {
+    delete window.MediaRecorder;
+  } else if (navigator.mediaDevices) {
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      window.__gum++;
+      if (micDenied) throw new DOMException("Permission denied", "NotAllowedError");
+      const stream = await real(c);
+      window.__streams.push(stream);
+      return stream;
+    };
+  }
   const bt = { writes: 0, requests: 0 };
   window.__bt = bt;
   const char = new EventTarget();
@@ -102,8 +117,22 @@ const drawing = (page) =>
  * (the last one repeats); a body of "DRAWING" becomes a success with a drawing.
  * Returns the requests seen and a gate: while gate.hold is set, answers wait for gate.release().
  */
-async function api(page, { health = [200, { ok: true, model: "test", pinRequired: true }], replies = [[200, "DRAWING"]] } = {}) {
+async function api(
+  page,
+  {
+    health = [200, { ok: true, model: "test", pinRequired: true }],
+    replies = [[200, "DRAWING"]],
+    listen = [[200, { ok: true, text: "a dinosaur eating ice cream", ms: 900 }]],
+  } = {},
+) {
   const seen = [];
+  const heard = [];
+  await page.route("**/api/listen", async (route) => {
+    const req = route.request();
+    heard.push({ pin: req.headers()["x-sketcher-pin"] ?? null, type: req.headers()["content-type"], bytes: req.postDataBuffer()?.length || 0 });
+    const [status, body] = listen[Math.min(heard.length - 1, listen.length - 1)];
+    await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  });
   const gate = { hold: false, waiting: [] };
   gate.release = () => {
     gate.hold = false;
@@ -122,12 +151,12 @@ async function api(page, { health = [200, { ok: true, model: "test", pinRequired
     const out = body === "DRAWING" ? { ok: true, image, title: "a happy dinosaur", ms: 4200 } : body;
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(out) });
   });
-  return { seen, gate, setHealth: (h) => (health = h) };
+  return { seen, heard, gate, setHealth: (h) => (health = h) };
 }
 
-async function open(page, { pin = null, speech = true, touch = false } = {}) {
+async function open(page, { pin = null, speech = true, touch = false, recorder = false, micDenied = false } = {}) {
   await routeStubs(page);
-  await page.addInitScript(fakes, { speech });
+  await page.addInitScript(fakes, { speech, recorder, micDenied });
   // A touch screen (like an iPad): an on-screen keyboard with its own dictation key.
   if (touch) await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "maxTouchPoints", { get: () => 5 }));
   if (pin) await page.addInitScript((p) => localStorage.setItem("sketcher.pin", p), pin);
@@ -283,6 +312,115 @@ test("iPad without speech recognition: 🎤 focuses the idea box and points at t
   await page.locator("#im-text").press("Enter");
   await expect(page.locator("#im-result")).toBeVisible();
   expect(seen[0].body).toEqual({ text: "A dragon eating pizza" });
+});
+
+// ---------- recording, sent to /api/listen ----------
+
+const tracksEnded = (page) =>
+  page.evaluate(() => window.__streams.length > 0 && window.__streams.every((s) => s.getTracks().every((t) => t.readyState === "ended")));
+
+async function record(page, ms = 700) {
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-mic")).toHaveText("👂 I'm listening…");
+  await expect(page.locator("#im-mic")).toHaveClass(/is-listening/);
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeVisible();
+  await page.waitForTimeout(ms);
+  await page.getByRole("button", { name: "✅ Done" }).click();
+}
+
+test("Tell me! records, the server writes it down, and nothing is drawn until Make it!", async ({ page }) => {
+  const { seen, heard } = await api(page);
+  await open(page, { pin: "1234", recorder: true });
+  await page.getByRole("button", { name: "a dog" }).click();
+  await record(page);
+  await expect(page.locator("#im-text")).toHaveValue("a dinosaur eating ice cream");
+  expect(heard).toHaveLength(1);
+  expect(heard[0].pin).toBe("1234");
+  expect(heard[0].type).toBe("audio/webm");
+  expect(heard[0].bytes).toBeGreaterThan(0);
+  await expect(page.locator("#im-heard")).toContainText("You said: a dinosaur eating ice cream");
+  await expect(page.getByRole("button", { name: "a dog" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeHidden();
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  expect(await spoken(page)).toContain("You said: a dinosaur eating ice cream");
+  expect(await tracksEnded(page)).toBe(true);
+  // Speech never makes a picture by itself.
+  await page.waitForTimeout(300);
+  expect(seen).toHaveLength(0);
+  await expect(page.getByRole("button", { name: "Make it! ✨" })).toBeEnabled();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#im-result")).toBeVisible();
+  expect(seen[0].body).toEqual({ text: "a dinosaur eating ice cream" });
+});
+
+test("Tell me! with nothing heard (422) says so", async ({ page }) => {
+  await api(page, { listen: [[422, { ok: false, reason: "empty", message: "I didn't hear anything. Try again!" }]] });
+  await open(page, { pin: "1234", recorder: true });
+  await record(page);
+  await expect(page.locator("#im-oops-text")).toHaveText("I didn't hear anything. Try again!");
+  await expect(page.locator("#im-text")).toHaveValue("");
+  expect(await tracksEnded(page)).toBe(true);
+});
+
+test("Tell me! when busy (429) shows the server's message", async ({ page }) => {
+  await api(page, { listen: [[429, { ok: false, reason: "busy", message: "I'm busy listening! Try again in a minute." }]] });
+  await open(page, { pin: "1234", recorder: true });
+  await record(page);
+  await expect(page.locator("#im-oops-text")).toHaveText("I'm busy listening! Try again in a minute.");
+});
+
+test("Tell me! with a wrong PIN (401) asks for it and sends the same recording again", async ({ page }) => {
+  const { heard } = await api(page, {
+    listen: [[401, { ok: false, reason: "pin", message: "That PIN isn't right." }], [200, { ok: true, text: "a rocket to the moon" }]],
+  });
+  await open(page, { pin: "1111", recorder: true });
+  await record(page);
+  await expect(page.locator("#pin-wrong")).toBeVisible();
+  await typePin(page, "2468");
+  await expect(page.locator("#im-text")).toHaveValue("a rocket to the moon");
+  expect(heard.map((h) => h.pin)).toEqual(["1111", "2468"]);
+  expect(heard[1].bytes).toBe(heard[0].bytes);
+});
+
+test("Tell me! on first use asks for the PIN before sending the recording", async ({ page }) => {
+  const { heard } = await api(page);
+  await open(page, { recorder: true });
+  await record(page);
+  await typePin(page, "1357");
+  await expect(page.locator("#im-text")).toHaveValue("a dinosaur eating ice cream");
+  expect(heard[0].pin).toBe("1357");
+});
+
+test("microphone denied: falls back to keyboard dictation and doesn't ask again this visit", async ({ page }) => {
+  const { heard } = await api(page);
+  await open(page, { pin: "1234", recorder: true, micDenied: true, speech: false, touch: true });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await page.getByRole("button", { name: "a cat" }).click();
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-dictate-hint")).toBeVisible();
+  expect(await page.evaluate(() => window.__gum)).toBe(1);
+  expect(heard).toHaveLength(0);
+});
+
+test("microphone denied with browser speech recognition: uses recognition instead", async ({ page }) => {
+  await api(page);
+  await open(page, { pin: "1234", recorder: true, micDenied: true });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.locator("#im-text")).toHaveValue("a big dragon");
+});
+
+test("leaving the tab while recording cancels it and stops the microphone", async ({ page }) => {
+  const { heard } = await api(page);
+  await open(page, { pin: "1234", recorder: true });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await expect(page.getByRole("button", { name: "✅ Done" })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.getByRole("tab", { name: /Pictures/ }).click();
+  await expect.poll(() => tracksEnded(page)).toBe(true);
+  await page.waitForTimeout(300);
+  expect(heard).toHaveLength(0);
 });
 
 test("desktop without speech recognition: 🎤 just focuses the idea box", async ({ page }) => {
@@ -625,6 +763,25 @@ for (const viewport of [
     await shot(page, "8-keyboard-hint");
     await page.locator("#im-text").fill("A dragon eating pizza");
     await shot(page, "9-dictated");
+  });
+}
+
+for (const viewport of [
+  { width: 820, height: 1180 },
+  { width: 1180, height: 820 },
+]) {
+  test(`recording screenshots ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    test.skip(!SHOTS, "set IMAGINE_SHOTS to a folder to take screenshots");
+    await page.setViewportSize(viewport);
+    await api(page);
+    await open(page, { pin: "1234", recorder: true, touch: true });
+    await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+    await expect(page.getByRole("button", { name: "✅ Done" })).toBeVisible();
+    await page.waitForTimeout(600);
+    await shot(page, "10-listening");
+    await page.getByRole("button", { name: "✅ Done" }).click();
+    await expect(page.locator("#im-heard")).toBeVisible();
+    await shot(page, "11-you-said");
   });
 }
 

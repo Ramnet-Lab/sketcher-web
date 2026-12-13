@@ -9,6 +9,14 @@ import {
   cleanText,
   combineIdeas,
   hasOnScreenKeyboard,
+  HEARD_NOTHING,
+  audioType,
+  listenMode,
+  pickRecorderType,
+  readListen,
+  requestTranscript,
+  rms,
+  silenceTracker,
   speechMode,
   readHealth,
   readResult,
@@ -134,4 +142,73 @@ test("hasOnScreenKeyboard: touch screens only", () => {
   assert.equal(hasOnScreenKeyboard({ maxTouchPoints: 0 }), false);
   assert.equal(hasOnScreenKeyboard({}), false);
   assert.equal(hasOnScreenKeyboard(null), false);
+});
+
+test("listenMode: recorder first (needs an awake server), then recognition, then keyboard", () => {
+  const rec = { navigator: { mediaDevices: { getUserMedia() {} } }, MediaRecorder: class {}, SpeechRecognition: class {} };
+  assert.equal(listenMode(rec, { awake: true }), "recorder");
+  assert.equal(listenMode(rec, { awake: false }), "recognition");
+  assert.equal(listenMode(rec, { awake: true, recorderBroken: true }), "recognition");
+  assert.equal(listenMode(rec, { awake: true, recorderBroken: true, recognitionBroken: true }), "keyboard");
+  assert.equal(listenMode({ navigator: {}, MediaRecorder: class {} }, { awake: true }), "keyboard");
+  assert.equal(listenMode({ navigator: { mediaDevices: { getUserMedia() {} } } }, { awake: true }), "keyboard");
+});
+
+test("pickRecorderType prefers webm, then mp4 (iPad); empty when it can't tell", () => {
+  assert.equal(pickRecorderType({ isTypeSupported: () => true }), "audio/webm;codecs=opus");
+  assert.equal(pickRecorderType({ isTypeSupported: (t) => t === "audio/mp4" }), "audio/mp4");
+  assert.equal(pickRecorderType({ isTypeSupported: () => false }), "");
+  assert.equal(pickRecorderType(class {}), "");
+  assert.equal(pickRecorderType(undefined), "");
+});
+
+test("audioType drops parameters", () => {
+  assert.equal(audioType("audio/webm;codecs=opus"), "audio/webm");
+  assert.equal(audioType("audio/mp4"), "audio/mp4");
+  assert.equal(audioType(""), "audio/webm");
+});
+
+test("rms and silenceTracker: stop after something was heard and then 1.5 s of quiet", () => {
+  assert.equal(rms([]), 0);
+  assert.ok(Math.abs(rms([0.5, -0.5]) - 0.5) < 1e-9);
+  const t = silenceTracker({ threshold: 0.02, quietMs: 1500 });
+  assert.equal(t.update(0, 0), false); // nothing heard yet: keep waiting
+  assert.equal(t.update(0, 5000), false);
+  assert.equal(t.update(0.2, 5100), false);
+  assert.equal(t.update(0.001, 5200), false);
+  assert.equal(t.update(0.001, 6600), false);
+  assert.equal(t.update(0.3, 6650), false); // talking again resets
+  assert.equal(t.update(0, 6700), false);
+  assert.equal(t.update(0, 8200), true);
+});
+
+test("readListen: text, empty, and errors like /api/imagine", () => {
+  assert.deepEqual(readListen(200, { ok: true, text: "  a  dinosaur ", ms: 900 }), { ok: true, text: "a dinosaur" });
+  assert.deepEqual(readListen(200, { ok: true, text: " " }), { ok: false, reason: "empty", message: HEARD_NOTHING });
+  assert.deepEqual(readListen(422, { ok: false, reason: "empty", message: "Nothing!" }), { ok: false, reason: "empty", message: "Nothing!" });
+  assert.equal(readListen(422, { reason: "empty" }).message, HEARD_NOTHING);
+  assert.equal(readListen(401, null).reason, "pin");
+  assert.equal(readListen(429, null).reason, "busy");
+  assert.equal(readListen(503, null).reason, "error");
+  assert.equal(readListen(200, { ok: false }).reason, "error");
+  assert.equal(readListen(0, null).reason, "network");
+});
+
+test("requestTranscript posts the raw recording with its type and the PIN", async () => {
+  let seen;
+  const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mp4" });
+  const res = await requestTranscript(blob, "1234", {
+    fetchFn: async (url, init) => {
+      seen = { url, init };
+      return { status: 200, json: async () => ({ ok: true, text: "a cat" }) };
+    },
+  });
+  assert.deepEqual(res, { ok: true, text: "a cat" });
+  assert.equal(seen.url, "/api/listen");
+  assert.equal(seen.init.method, "POST");
+  assert.equal(seen.init.body, blob);
+  assert.equal(seen.init.headers["Content-Type"], "audio/mp4");
+  assert.equal(seen.init.headers["X-Sketcher-PIN"], "1234");
+  const offline = await requestTranscript(blob, "", { fetchFn: async () => { throw new TypeError("x"); } });
+  assert.equal(offline.reason, "network");
 });

@@ -46,6 +46,104 @@ export function speechMode(win) {
   return win && (win.SpeechRecognition || win.webkitSpeechRecognition) ? "recognition" : "keyboard";
 }
 
+/**
+ * Which way 🎤 Tell me! listens, best first: "recorder" (record and send to
+ * /api/listen, needs getUserMedia, MediaRecorder and an awake server), then
+ * "recognition" (the browser's SpeechRecognition), then "keyboard".
+ */
+export function listenMode(win, { awake = false, recorderBroken = false, recognitionBroken = false } = {}) {
+  const media = win?.navigator?.mediaDevices;
+  if (awake && !recorderBroken && typeof media?.getUserMedia === "function" && typeof win.MediaRecorder === "function") {
+    return "recorder";
+  }
+  return recognitionBroken ? "keyboard" : speechMode(win);
+}
+
+/** The first recording format this browser's MediaRecorder supports ("" = let it choose; iPad picks audio/mp4). */
+export function pickRecorderType(Recorder) {
+  if (!Recorder || typeof Recorder.isTypeSupported !== "function") return "";
+  const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  return types.find((t) => {
+    try {
+      return Recorder.isTypeSupported(t);
+    } catch {
+      return false;
+    }
+  }) || "";
+}
+
+/** The Content-Type to send for a recording: its MIME type without parameters. */
+export function audioType(type) {
+  return String(type || "").split(";")[0].trim().toLowerCase() || "audio/webm";
+}
+
+export const MAX_RECORD_MS = 8000;
+export const QUIET_MS = 1500;
+
+/** Root mean square of audio samples (-1..1). */
+export function rms(samples) {
+  if (!samples || !samples.length) return 0;
+  let sum = 0;
+  for (const v of samples) sum += v * v;
+  return Math.sqrt(sum / samples.length);
+}
+
+/**
+ * Stop-on-silence: update(level, nowMs) returns true once something was
+ * heard and it has then been quiet for quietMs.
+ */
+export function silenceTracker({ threshold = 0.02, quietMs = QUIET_MS } = {}) {
+  let heard = false;
+  let quietSince = null;
+  return {
+    update(level, now) {
+      if (level > threshold) {
+        heard = true;
+        quietSince = null;
+        return false;
+      }
+      if (!heard) return false;
+      if (quietSince === null) quietSince = now;
+      return now - quietSince >= quietMs;
+    },
+  };
+}
+
+export const HEARD_NOTHING = "I didn't hear anything. Try again!";
+
+/** POST /api/listen as { ok: true, text } or { ok: false, reason, message }. */
+export function readListen(status, body) {
+  const b = body && typeof body === "object" ? body : {};
+  if (status === 200 && b.ok === true) {
+    const text = cleanText(b.text);
+    return text ? { ok: true, text } : { ok: false, reason: "empty", message: HEARD_NOTHING };
+  }
+  const res = readResult(status === 200 ? 500 : status, body);
+  if (res.reason === "empty" && res.message === FALLBACK.empty) res.message = HEARD_NOTHING;
+  return res;
+}
+
+export async function requestTranscript(blob, pin, { fetchFn = globalThis.fetch, timeoutMs = 60000 } = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const headers = { "Content-Type": audioType(blob?.type) };
+  if (pin) headers["X-Sketcher-PIN"] = pin;
+  try {
+    const res = await fetchFn("/api/listen", { method: "POST", headers, body: blob, signal: ctrl.signal });
+    let body = null;
+    try {
+      body = await res.json();
+    } catch {
+      // No JSON: readListen falls back by status.
+    }
+    return readListen(res.status, body);
+  } catch {
+    return readListen(0, null);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** True where an on-screen keyboard (with its dictation key) is likely: touch screens. */
 export function hasOnScreenKeyboard(nav) {
   return Boolean(nav) && Number(nav.maxTouchPoints) > 0;
@@ -197,6 +295,9 @@ export function initImagine(hooks) {
     mic: $("im-mic"),
     micLabel: $("im-mic-label"),
     dictateHint: $("im-dictate-hint"),
+    done: $("im-done"),
+    heard: $("im-heard"),
+    heardText: $("im-heard-text"),
     ideas: $("im-ideas"),
     text: $("im-text"),
     make: $("im-make"),
@@ -219,7 +320,7 @@ export function initImagine(hooks) {
   };
 
   // pin: the PIN typed this visit (localStorage may be blocked, so it is kept here too).
-  const st = { health: null, view: "ask", selected: [], working: false, showing: false, listening: null, pin: "", pinEntry: "", pinResolve: null };
+  const st = { health: null, view: "ask", selected: [], working: false, showing: false, listening: null, recording: null, transcribing: false, recorderBroken: false, pin: "", pinEntry: "", pinResolve: null };
   const currentPin = () => st.pin || readStore(PIN_KEY) || "";
 
   function setView(view) {
@@ -277,6 +378,7 @@ export function initImagine(hooks) {
     if (!b) return;
     stopListening();
     showDictateHint(false);
+    showHeard(null);
     st.selected = toggleIdea(st.selected, b.dataset.phrase);
     el.text.value = combineIdeas(st.selected);
     renderIdeas();
@@ -285,8 +387,9 @@ export function initImagine(hooks) {
 
   el.text.addEventListener("input", () => {
     // Typing or keyboard dictation takes over from the idea buttons and the microphone.
-    if (st.listening) stopListening();
+    stopListening();
     if (el.text.value.trim()) showDictateHint(false);
+    showHeard(null);
     st.selected = [];
     renderIdeas();
     oops(null, "");
@@ -299,6 +402,13 @@ export function initImagine(hooks) {
 
   function showDictateHint(yes) {
     el.dictateHint.hidden = !yes;
+    if (yes) showHeard(null);
+  }
+
+  /** "You said: …" bubble after a recording was turned into words (null hides it). */
+  function showHeard(text) {
+    el.heard.hidden = !text;
+    el.heardText.textContent = text || "";
   }
 
   /** Focus the idea box (opens the on-screen keyboard; must run inside the tap) and point at its 🎤. */
@@ -313,13 +423,18 @@ export function initImagine(hooks) {
   }
 
   function renderMic() {
-    el.mic.classList.toggle("is-listening", Boolean(st.listening));
-    el.mic.setAttribute("aria-pressed", String(Boolean(st.listening)));
-    el.micLabel.textContent = st.listening ? "👂 I'm listening…" : "🎤 Tell me!";
+    const hearing = Boolean(st.listening || st.recording);
+    el.mic.classList.toggle("is-listening", hearing);
+    el.mic.classList.toggle("is-thinking", st.transcribing);
+    el.mic.setAttribute("aria-pressed", String(hearing));
+    el.mic.disabled = st.transcribing;
+    el.micLabel.textContent = st.transcribing ? "🤔 Listening… thinking…" : hearing ? "👂 I'm listening…" : "🎤 Tell me!";
+    el.done.hidden = !st.recording;
   }
 
   /** Cancel listening; whatever that session still reports is ignored. */
   function stopListening() {
+    cancelRecording();
     const rec = st.listening;
     if (!rec) return;
     st.listening = null;
@@ -331,15 +446,176 @@ export function initImagine(hooks) {
     }
   }
 
+  // ----- recording, sent to /api/listen -----
+
+  function releaseRecording(rec) {
+    clearTimeout(rec.timer);
+    clearInterval(rec.poll);
+    rec.stream?.getTracks().forEach((t) => t.stop());
+    rec.ctx?.close().catch(() => {});
+  }
+
+  /** Stop recording; unless cancelled, the recording is then turned into words. */
+  function finishRecording({ cancel = false } = {}) {
+    const rec = st.recording;
+    if (!rec) return;
+    rec.cancelled = cancel;
+    st.recording = null;
+    renderMic();
+    if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
+    else releaseRecording(rec);
+  }
+
+  function cancelRecording() {
+    finishRecording({ cancel: true });
+  }
+
+  /** Stop by itself after a short quiet spell (where the browser lets us measure it). */
+  function watchSilence(rec) {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      rec.ctx = ctx;
+      ctx.resume?.().catch(() => {});
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      ctx.createMediaStreamSource(rec.stream).connect(analyser);
+      const buf = new Float32Array(analyser.fftSize);
+      const quiet = silenceTracker();
+      rec.poll = setInterval(() => {
+        analyser.getFloatTimeDomainData(buf);
+        if (quiet.update(rms(buf), performance.now()) && st.recording === rec) finishRecording();
+      }, 100);
+    } catch {
+      // No silence detection: Done or the time limit ends it.
+    }
+  }
+
+  /** The recorder can't be used: remember that for this visit and listen the next way instead. */
+  function recorderFailed() {
+    st.recorderBroken = true;
+    startListening();
+  }
+
+  async function startRecording() {
+    oops(null, "");
+    showDictateHint(false);
+    showHeard(null);
+    const rec = { chunks: [], cancelled: false };
+    st.recording = rec;
+    renderMic();
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      if (st.recording === rec) {
+        st.recording = null;
+        renderMic();
+        recorderFailed();
+      }
+      return;
+    }
+    rec.stream = stream;
+    if (st.recording !== rec) {
+      releaseRecording(rec);
+      return;
+    }
+    try {
+      const type = pickRecorderType(window.MediaRecorder);
+      rec.recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      rec.recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size) rec.chunks.push(e.data);
+      };
+      rec.recorder.onstop = () => {
+        releaseRecording(rec);
+        if (rec.cancelled) return;
+        const type = rec.recorder.mimeType || rec.chunks[0]?.type || "";
+        transcribe(new Blob(rec.chunks, { type }));
+      };
+      rec.recorder.start(250);
+    } catch {
+      releaseRecording(rec);
+      st.recording = null;
+      renderMic();
+      recorderFailed();
+      return;
+    }
+    rec.timer = setTimeout(() => st.recording === rec && finishRecording(), MAX_RECORD_MS);
+    watchSilence(rec);
+  }
+
+  async function transcribe(blob) {
+    if (!blob.size) {
+      oops("empty", HEARD_NOTHING);
+      return;
+    }
+    st.transcribing = true;
+    renderMic();
+    const done = () => {
+      st.transcribing = false;
+      renderMic();
+    };
+    let pin = currentPin();
+    if (st.health?.pinRequired && !pin) {
+      pin = await askPin();
+      if (!pin) return done();
+    }
+    let res = await requestTranscript(blob, pin);
+    while (!res.ok && res.reason === "pin") {
+      st.pin = "";
+      writeStore(PIN_KEY, null);
+      pin = await askPin({ wrong: true });
+      if (!pin) {
+        done();
+        oops("pin", res.message);
+        return;
+      }
+      res = await requestTranscript(blob, pin);
+    }
+    done();
+    if (!res.ok) {
+      oops(res.reason, res.message);
+      return;
+    }
+    // Only words in the box: the picture is made when Make it! is pressed.
+    el.text.value = res.text;
+    st.selected = [];
+    renderIdeas();
+    showHeard(res.text);
+    el.make.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    say(`You said: ${res.text}`);
+  }
+
+  /** Listen the best way this browser allows. Must run inside the tap. */
+  function startListening() {
+    const mode = listenMode(window, {
+      awake: Boolean(st.health?.awake),
+      recorderBroken: st.recorderBroken,
+      recognitionBroken: st.keyboard,
+    });
+    if (mode === "recorder") startRecording();
+    else if (mode === "recognition") startRecognition();
+    else useKeyboardDictation();
+  }
+
   el.mic.addEventListener("click", () => {
+    if (st.recording) {
+      finishRecording();
+      return;
+    }
     if (st.listening) {
       st.listening.stop();
       return;
     }
-    if (st.keyboard) {
-      useKeyboardDictation();
-      return;
-    }
+    if (st.transcribing) return;
+    startListening();
+  });
+
+  el.done.addEventListener("click", () => finishRecording());
+
+  // ----- browser speech recognition -----
+  function startRecognition() {
     oops(null, "");
     let rec;
     try {
@@ -392,7 +668,7 @@ export function initImagine(hooks) {
       renderMic();
       useKeyboardDictation();
     }
-  });
+  }
 
   // ----- PIN -----
   function renderPin() {
@@ -464,6 +740,7 @@ export function initImagine(hooks) {
     oops(null, "");
     stopListening();
     showDictateHint(false);
+    showHeard(null);
     let pin = currentPin();
     if (st.health.pinRequired && !pin) {
       pin = await askPin();
@@ -538,6 +815,7 @@ export function initImagine(hooks) {
   el.again.addEventListener("click", () => {
     if (st.showing) return;
     showDictateHint(false);
+    showHeard(null);
     el.text.value = "";
     st.selected = [];
     renderIdeas();
