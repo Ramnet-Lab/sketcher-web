@@ -199,10 +199,13 @@ export function initImagine(hooks) {
     pinDots: $("pin-dots"),
     pinPad: $("pin-pad"),
     pinOk: $("pin-ok"),
+    saveNote: $("im-save-note"),
     pinChange: $("pin-change"),
   };
 
-  const st = { health: null, view: "ask", selected: [], working: false, listening: null, pinEntry: "", pinResolve: null };
+  // pin: the PIN typed this visit (localStorage may be blocked, so it is kept here too).
+  const st = { health: null, view: "ask", selected: [], working: false, showing: false, listening: null, pin: "", pinEntry: "", pinResolve: null };
+  const currentPin = () => st.pin || readStore(PIN_KEY) || "";
 
   function setView(view) {
     st.view = view;
@@ -211,7 +214,8 @@ export function initImagine(hooks) {
     el.ask.hidden = !awake || view !== "ask";
     el.wait.hidden = !awake || view !== "wait";
     el.result.hidden = !awake || view !== "result";
-    el.make.disabled = st.working;
+    // Nothing can be asked for until the health check says the picture maker is awake.
+    el.make.disabled = st.working || !st.health?.awake;
   }
 
   function oops(reason, message) {
@@ -256,6 +260,7 @@ export function initImagine(hooks) {
   el.ideas.addEventListener("click", (e) => {
     const b = e.target.closest(".im-idea");
     if (!b) return;
+    stopListening();
     st.selected = toggleIdea(st.selected, b.dataset.phrase);
     el.text.value = combineIdeas(st.selected);
     renderIdeas();
@@ -263,7 +268,8 @@ export function initImagine(hooks) {
   });
 
   el.text.addEventListener("input", () => {
-    // Typing takes over from the idea buttons.
+    // Typing takes over from the idea buttons and the microphone.
+    if (st.listening) stopListening();
     st.selected = [];
     renderIdeas();
     oops(null, "");
@@ -277,6 +283,19 @@ export function initImagine(hooks) {
     el.mic.classList.toggle("is-listening", Boolean(st.listening));
     el.mic.setAttribute("aria-pressed", String(Boolean(st.listening)));
     el.micLabel.textContent = st.listening ? "👂 I'm listening…" : "🎤 Tell me!";
+  }
+
+  /** Cancel listening; whatever that session still reports is ignored. */
+  function stopListening() {
+    const rec = st.listening;
+    if (!rec) return;
+    st.listening = null;
+    renderMic();
+    try {
+      rec.abort();
+    } catch {
+      // Already stopped.
+    }
   }
 
   el.mic.addEventListener("click", () => {
@@ -298,6 +317,7 @@ export function initImagine(hooks) {
     rec.maxAlternatives = 1;
     let heard = false;
     rec.onresult = (e) => {
+      if (st.listening !== rec) return;
       let t = "";
       for (const r of e.results) t += r[0].transcript;
       heard = Boolean(t.trim());
@@ -306,6 +326,7 @@ export function initImagine(hooks) {
       renderIdeas();
     };
     rec.onerror = (e) => {
+      if (st.listening !== rec) return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         oops("error", "I can't hear you. Ask a grown-up to let me use the microphone.");
       } else if (e.error === "no-speech") {
@@ -315,6 +336,7 @@ export function initImagine(hooks) {
       }
     };
     rec.onend = () => {
+      if (st.listening !== rec) return;
       st.listening = null;
       renderMic();
       if (heard) el.text.value = cleanText(el.text.value);
@@ -351,6 +373,8 @@ export function initImagine(hooks) {
     return new Promise((resolve) => {
       st.pinResolve = resolve;
       if (!el.pinDialog.open) el.pinDialog.showModal();
+      // Start on the dots, not a digit, so Enter never adds a digit.
+      el.pinDots.focus();
     });
   }
 
@@ -366,8 +390,9 @@ export function initImagine(hooks) {
   el.pinDialog.addEventListener("keydown", (e) => {
     if (/^\d$/.test(e.key)) st.pinEntry = cleanPin(st.pinEntry + e.key);
     else if (e.key === "Backspace") st.pinEntry = st.pinEntry.slice(0, -1);
-    else if (e.key === "Enter" && st.pinEntry && !e.target.closest("button")) el.pinDialog.close("ok");
-    else return;
+    else if (e.key === "Enter") {
+      if (st.pinEntry) el.pinDialog.close("ok");
+    } else return;
     e.preventDefault();
     renderPin();
   });
@@ -378,7 +403,10 @@ export function initImagine(hooks) {
     const pin = el.pinDialog.returnValue === "ok" ? cleanPin(st.pinEntry) : "";
     el.pinDialog.returnValue = "";
     st.pinEntry = "";
-    if (pin) writeStore(PIN_KEY, pin);
+    if (pin) {
+      st.pin = pin;
+      writeStore(PIN_KEY, pin);
+    }
     if (resolve) resolve(pin || null);
   });
 
@@ -386,24 +414,27 @@ export function initImagine(hooks) {
 
   // ----- make -----
   async function make() {
-    if (st.working) return;
+    if (st.working || !st.health?.awake) return;
     const text = cleanText(el.text.value);
     if (!text) {
       oops("empty", "Tell me what to draw! Press the microphone or tap a picture.");
       return;
     }
     oops(null, "");
-    if (st.listening) st.listening.abort();
-    if (st.health?.pinRequired && !readStore(PIN_KEY)) {
-      if (!(await askPin())) return;
+    stopListening();
+    let pin = currentPin();
+    if (st.health.pinRequired && !pin) {
+      pin = await askPin();
+      if (!pin) return;
     }
     st.working = true;
     setView("wait");
-    let res = await requestPicture(text, readStore(PIN_KEY));
+    let res = await requestPicture(text, pin);
+    let saveProblem = null;
     if (res.ok) {
       try {
         const blob = await (await fetch(res.image)).blob();
-        await hooks.onPicture({ blob, title: res.title });
+        ({ saveProblem = null } = (await hooks.onPicture({ blob, title: res.title })) || {});
       } catch {
         res = { ok: false, reason: "error", message: FALLBACK.error };
       }
@@ -414,6 +445,8 @@ export function initImagine(hooks) {
       el.img.alt = res.title;
       el.title.textContent = res.title;
       el.showStatus.textContent = "";
+      el.saveNote.textContent = saveProblem || "";
+      el.saveNote.hidden = !saveProblem;
       el.show.disabled = false;
       setView("result");
       say(`Ta-da! ${res.title}!`);
@@ -421,6 +454,7 @@ export function initImagine(hooks) {
     }
     setView("ask");
     if (res.reason === "pin") {
+      st.pin = "";
       writeStore(PIN_KEY, null);
       if (await askPin({ wrong: true })) make();
       else oops("pin", res.message);
@@ -438,7 +472,10 @@ export function initImagine(hooks) {
   });
 
   el.show.addEventListener("click", async () => {
+    // While it is sending, the drawing can't be swapped for a new one.
+    st.showing = true;
     el.show.disabled = true;
+    el.again.disabled = true;
     el.showStatus.textContent = "Sending it to the projector… 📽️";
     let res;
     try {
@@ -447,7 +484,9 @@ export function initImagine(hooks) {
     } catch {
       res = { ok: false };
     }
+    st.showing = false;
     el.show.disabled = false;
+    el.again.disabled = false;
     el.showStatus.textContent = res && res.ok
       ? "Look! It's on the projector! 🎉"
       : (res && res.message) || "The projector didn't get it. Ask a grown-up to press Connect.";
@@ -455,6 +494,7 @@ export function initImagine(hooks) {
   });
 
   el.again.addEventListener("click", () => {
+    if (st.showing) return;
     el.text.value = "";
     st.selected = [];
     renderIdeas();
@@ -467,12 +507,18 @@ export function initImagine(hooks) {
     el.wake.disabled = true;
     st.health = await checkHealth();
     el.wake.disabled = false;
-    setView(st.view === "wait" ? "ask" : st.view);
+    setView(st.working ? "wait" : st.view === "wait" ? "ask" : st.view);
   }
   el.wake.addEventListener("click", wake);
+
+  // Leaving the tab or the page stops the microphone.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopListening();
+  });
 
   buildIdeas();
   renderMic();
   setView("ask");
   wake();
+  return { leave: stopListening };
 }

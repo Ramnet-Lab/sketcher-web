@@ -100,7 +100,7 @@ const state = {
   resendImage: null,
   // True between pressing Disconnect and the cancelled send finishing.
   userDisconnected: false,
-  tab: "gallery",
+  tab: "imagine",
   // Gallery selection: entry, step (null = whole picture) and its rendered image.
   sel: { entry: null, step: null, image: null },
   // A gallery render in flight: { entry, step }. Send waits for it.
@@ -1032,9 +1032,10 @@ async function onImaginePicture({ blob, title }) {
   const out = lineArtFromDark(dark, W, H, { strength, bold: s.bold });
   state.imagine = { image: new ImageData(new Uint8ClampedArray(out.data), W, H), title };
   if (state.tab === "imagine") previewChanged();
-  saveImagined(blob, title, state.imagine.image);
+  return { saveProblem: await saveImagined(blob, title, state.imagine.image) };
 }
 
+/** Save a drawing; resolves to null, or a short note for the result panel when it couldn't be kept. */
 async function saveImagined(blob, name, image) {
   try {
     const hash = await contentHash(blob);
@@ -1042,9 +1043,11 @@ async function saveImagined(blob, name, image) {
     setError(el.savedError, "");
     askPersistentStorage();
     await refreshSaved();
+    return null;
   } catch (err) {
     setError(el.savedError, storageMessage(err));
     addLog(`Couldn't save "${name}": ${friendlyError(err)}`);
+    return `Grown-ups: ${storageMessage(err, "keep this drawing")}`;
   }
 }
 
@@ -1052,14 +1055,19 @@ async function saveImagined(blob, name, image) {
 async function showImagined() {
   const img = state.imagine.image;
   if (!img) return { ok: false };
+  // send() only queues behind a transfer that is running; say so instead of claiming success.
+  if (state.sending) return { ok: false, message: "The projector is busy. Try again in a moment!" };
   if (!state.connected) {
-    if (supportProblem()) return { ok: false, message: "This browser can't talk to the projector. Ask a grown-up to open Chrome." };
+    const problem = supportProblem();
+    if (problem) return { ok: false, message: problem };
     if (!(await connectProjector())) return { ok: false };
   }
   return { ok: await send(img) };
 }
 
 // ---------- tabs ----------
+
+let imagine = null;
 
 function setTab(tab) {
   state.tab = tab;
@@ -1069,6 +1077,7 @@ function setTab(tab) {
   show(el.panelGallery, tab === "gallery");
   show(el.panelMine, tab === "mine");
   show(el.panelImagine, tab === "imagine");
+  if (tab !== "imagine") imagine?.leave();
   previewChanged();
 }
 
@@ -1164,7 +1173,7 @@ function init() {
   rebuildMine();
   initGallery();
   refreshSaved();
-  initImagine({ onPicture: onImaginePicture, onShow: showImagined });
+  imagine = initImagine({ onPicture: onImaginePicture, onShow: showImagined });
   autoConnect();
 }
 

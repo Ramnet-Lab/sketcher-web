@@ -73,12 +73,12 @@
 
     <section class="browse card">
       <div class="tabs" role="tablist">
-        <button id="tab-imagine" class="tab tab-imagine" role="tab" aria-selected="false" aria-controls="panel-imagine" type="button">✨ Make a picture</button>
-        <button id="tab-gallery" class="tab" role="tab" aria-selected="true" aria-controls="panel-gallery" type="button">🖼️ Pictures</button>
+        <button id="tab-imagine" class="tab tab-imagine" role="tab" aria-selected="true" aria-controls="panel-imagine" type="button">✨ Make a picture</button>
+        <button id="tab-gallery" class="tab" role="tab" aria-selected="false" aria-controls="panel-gallery" type="button">🖼️ Pictures</button>
         <button id="tab-mine" class="tab" role="tab" aria-selected="false" aria-controls="panel-mine" type="button">📷 My picture</button>
       </div>
 
-      <div id="panel-imagine" class="imagine" role="tabpanel" aria-labelledby="tab-imagine" hidden>
+      <div id="panel-imagine" class="imagine" role="tabpanel" aria-labelledby="tab-imagine">
         <div id="im-asleep" class="im-asleep" hidden>
           <span class="im-big-emoji" aria-hidden="true">😴</span>
           <p class="im-say">The picture maker is asleep.</p>
@@ -122,10 +122,11 @@
             <button id="im-again" class="im-btn im-btn-blue" type="button">🔁 Make another</button>
           </div>
           <p id="im-show-status" class="im-status" aria-live="polite"></p>
+          <p id="im-save-note" class="im-save-note" role="status" hidden></p>
         </div>
       </div>
 
-      <div id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery">
+      <div id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery" hidden>
         <input id="search" class="search" type="search" placeholder="Search pictures…" aria-label="Search pictures" autocomplete="off">
         <div id="categories" class="chips" role="group" aria-label="Categories"></div>
         <p id="gallery-status" class="caption" aria-live="polite">Loading pictures…</p>
@@ -189,7 +190,7 @@
       <h2 id="pin-title" class="pin-title">🔒 Grown-up PIN</h2>
       <p id="pin-note" class="pin-note">The picture maker needs the PIN. Grown-ups only!</p>
       <p id="pin-wrong" class="pin-wrong" role="alert" hidden>That PIN didn't work. Try again.</p>
-      <div id="pin-dots" class="pin-dots" aria-live="polite">– – – –</div>
+      <div id="pin-dots" class="pin-dots" tabindex="-1" aria-live="polite">– – – –</div>
       <div id="pin-pad" class="pin-pad">
         <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
         <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>

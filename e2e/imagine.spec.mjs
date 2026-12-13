@@ -22,7 +22,7 @@ function fakes({ speech = true } = {}) {
   const char = new EventTarget();
   char.writeValueWithoutResponse = async () => {
     bt.writes++;
-    await new Promise((r) => setTimeout(r, 1));
+    await new Promise((r) => setTimeout(r, window.__slow ? 20 : 1));
   };
   char.startNotifications = async () => char;
   const device = new EventTarget();
@@ -170,13 +170,15 @@ async function shot(page, name) {
   await page.screenshot({ path: `${SHOTS}/${name}-${vp.width}x${vp.height}.png` });
 }
 
-test("the Make a picture tab is first and big", async ({ page }) => {
+test("the Make a picture tab is first, open on load and big", async ({ page }) => {
   await routeStubs(page);
   await page.addInitScript(fakes, {});
   await api(page);
   await page.goto("/index.html");
   const tabs = page.getByRole("tab");
   await expect(tabs.first()).toHaveText("✨ Make a picture");
+  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#im-ask")).toBeVisible();
   expect((await tabs.first().boundingBox()).height).toBeGreaterThanOrEqual(64);
 });
 
@@ -363,6 +365,148 @@ test("kid controls are at least 64px tall", async ({ page }) => {
       .map((b) => b.id || b.textContent),
   );
   expect(small).toEqual([]);
+});
+
+test("Make it waits for the health check: no request and no PIN skip while it is slow", async ({ page }) => {
+  let releaseHealth;
+  const healthGate = new Promise((r) => (releaseHealth = r));
+  const { seen } = await api(page);
+  await page.route("**/api/health", async (route) => {
+    await healthGate;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, pinRequired: true }) });
+  });
+  await open(page);
+  await page.getByRole("button", { name: "a cat" }).click();
+  await expect(page.getByRole("button", { name: "Make it! ✨" })).toBeDisabled();
+  await page.locator("#im-text").press("Enter");
+  await expect(page.locator("#pin-dialog")).toBeHidden();
+  expect(seen).toHaveLength(0);
+  releaseHealth();
+  await expect(page.getByRole("button", { name: "Make it! ✨" })).toBeEnabled();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#pin-dialog")).toBeVisible();
+});
+
+test("with localStorage blocked the typed PIN is still sent", async ({ page }) => {
+  const { seen } = await api(page);
+  await page.addInitScript(() => {
+    const deny = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    Storage.prototype.setItem = deny;
+  });
+  await open(page);
+  await page.getByRole("button", { name: "a dog" }).click();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await typePin(page, "4321");
+  await expect(page.locator("#im-result")).toBeVisible();
+  expect(seen[0].pin).toBe("4321");
+});
+
+test("PIN pad: Enter after typed digits submits without adding a digit", async ({ page }) => {
+  const { seen } = await api(page);
+  await open(page);
+  await page.getByRole("button", { name: "a dog" }).click();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#pin-dialog")).toBeVisible();
+  await page.keyboard.type("5678");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#im-result")).toBeVisible();
+  expect(seen[0].pin).toBe("5678");
+  // Clicking pad buttons, then Enter: still no extra digit.
+  await page.locator("#troubleshoot summary").click();
+  await page.getByRole("button", { name: /Change picture maker PIN/ }).click();
+  for (const d of "24") await page.locator(`#pin-dialog button[data-digit="${d}"]`).click();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#pin-dialog")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("sketcher.pin"))).toBe("24");
+});
+
+test("tapping an idea while listening stops the microphone and keeps the idea", async ({ page }) => {
+  await api(page);
+  await page.addInitScript(() => (window.__heard = "a purple elephant"));
+  await open(page, { pin: "1234" });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await page.getByRole("button", { name: "a robot" }).click();
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await page.waitForTimeout(500); // the cancelled session's late results must be ignored
+  await expect(page.locator("#im-text")).toHaveValue("a robot");
+});
+
+test("leaving the tab stops the microphone", async ({ page }) => {
+  await api(page);
+  await open(page, { pin: "1234" });
+  await page.getByRole("button", { name: "🎤 Tell me!" }).click();
+  await page.getByRole("tab", { name: /Pictures/ }).click();
+  await page.getByRole("tab", { name: /Make a picture/ }).click();
+  await expect(page.locator("#im-mic")).toHaveText("🎤 Tell me!");
+  await page.waitForTimeout(500);
+  await expect(page.locator("#im-text")).toHaveValue("");
+});
+
+test("Show it while sending: Make another is blocked, and a busy projector is not reported as success", async ({ page }) => {
+  await api(page);
+  await open(page, { pin: "1234" });
+  await page.getByRole("button", { name: "a dog" }).click();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#im-result")).toBeVisible();
+  // A slow projector: each line takes 20 ms.
+  await page.evaluate(() => (window.__slow = true));
+  await page.getByRole("button", { name: "📽️ Show it!" }).click();
+  await expect(page.locator("#conn-state")).toHaveText("Connected");
+  await expect(page.getByRole("button", { name: "🔁 Make another" })).toBeDisabled();
+  await expect(page.locator("#im-show-status")).toHaveText("Look! It's on the projector! 🎉");
+  await expect(page.getByRole("button", { name: "🔁 Make another" })).toBeEnabled();
+  // The grown-up's Send button starts a transfer; Show it! meanwhile says the projector is busy.
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#send-btn")).toHaveText("Sending…");
+  await page.getByRole("button", { name: "📽️ Show it!" }).click();
+  await expect(page.locator("#im-show-status")).toHaveText("The projector is busy. Try again in a moment!");
+});
+
+test("a drawing that can't be saved still shows, with a note for grown-ups", async ({ page }) => {
+  await api(page);
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+  });
+  await open(page, { pin: "1234" });
+  await page.getByRole("button", { name: "a dog" }).click();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#im-result")).toBeVisible();
+  await expect(page.locator("#im-save-note")).toBeVisible();
+  await expect(page.locator("#im-save-note")).toContainText("Grown-ups");
+  await expect(page.getByRole("button", { name: "📽️ Show it!" })).toBeEnabled();
+});
+
+test("no horizontal overflow in the kid tab at 375, 860, 1180 and 1280 wide", async ({ page }) => {
+  await api(page);
+  await open(page, { pin: "1234" });
+  const overflow = () =>
+    page.evaluate(() => {
+      const bad = [];
+      if (document.documentElement.scrollWidth > innerWidth) bad.push(`page ${document.documentElement.scrollWidth}>${innerWidth}`);
+      for (const n of document.querySelectorAll("#panel-imagine *")) {
+        if (!n.offsetParent) continue;
+        if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflowX !== "auto") bad.push(n.id || n.className || n.tagName);
+        const r = n.getBoundingClientRect();
+        const p = document.getElementById("panel-imagine").getBoundingClientRect();
+        if (r.right > p.right + 1 || r.left < p.left - 1) bad.push(`outside: ${n.id || n.className || n.tagName}`);
+      }
+      return bad;
+    });
+  for (const width of [375, 860, 1180, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflow(), `ask ${width}`).toEqual([]);
+  }
+  await page.getByRole("button", { name: "a dog" }).click();
+  await page.getByRole("button", { name: "Make it! ✨" }).click();
+  await expect(page.locator("#im-result")).toBeVisible();
+  for (const width of [375, 860, 1180, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflow(), `result ${width}`).toEqual([]);
+  }
 });
 
 test("Change PIN in Troubleshooting stores a new PIN", async ({ page }) => {

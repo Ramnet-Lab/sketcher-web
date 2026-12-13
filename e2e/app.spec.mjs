@@ -75,6 +75,9 @@ async function open(page, { bluetooth = true, count = 22, manifest, getDevices =
   else await page.addInitScript(() => Object.defineProperty(navigator, "bluetooth", { configurable: true, value: undefined }));
   await page.goto("/index.html");
   await expect(page.locator("#gallery .tile")).toHaveCount(count);
+  // ✨ Make a picture opens first; these specs start on the gallery.
+  await expect(page.getByRole("tab", { name: /Make a picture/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: /Pictures/ }).click();
 }
 
 async function connect(page) {
