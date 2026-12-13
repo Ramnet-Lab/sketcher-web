@@ -125,31 +125,159 @@ async function takeCredit(session) {
   return true;
 }
 
+// Auto-reconnect timing. Waits between connection attempts double from
+// RETRY_BASE_MS up to RETRY_MAX_MS. One attempt is given up after
+// ATTEMPT_TIMEOUT_MS. While watching for advertisements, a plain retry still
+// happens every WATCH_TIMEOUT_MS in case the browser never reports one.
+const RETRY_BASE_MS = 2000;
+const RETRY_MAX_MS = 15000;
+const ATTEMPT_TIMEOUT_MS = 15000;
+const WATCH_TIMEOUT_MS = 60000;
+
+const NAME_PREFIX = "smART_s";
+
+/** True when this browser can list devices the site was given before (navigator.bluetooth.getDevices). */
+export function canAutoReconnect() {
+  return typeof globalThis.navigator?.bluetooth?.getDevices === "function";
+}
+
+/** The remembered device to reconnect to: the one with `preferId`, else the first projector by name. */
+export function pickDevice(devices, preferId = null) {
+  const list = [...(devices || [])];
+  if (preferId) {
+    const exact = list.find(d => d.id === preferId);
+    if (exact) return exact;
+  }
+  return list.find(d => d.name === DEVICE_NAME) || list.find(d => d.name?.startsWith(NAME_PREFIX)) || null;
+}
+
+function errorText(error) {
+  return error?.message || String(error);
+}
+
 export class Sketcher extends EventTarget {
   #session = null;
+  // The running auto-reconnect loop, or null.
+  #auto = null;
+  // Bumped by connect() and disconnect() so a reconnect() that is still
+  // listing devices knows it was overtaken.
+  #generation = 0;
+  #options;
+
+  constructor({
+    autoReconnect = true,
+    retryBaseMs = RETRY_BASE_MS,
+    retryMaxMs = RETRY_MAX_MS,
+    attemptTimeoutMs = ATTEMPT_TIMEOUT_MS,
+    watchTimeoutMs = WATCH_TIMEOUT_MS,
+  } = {}) {
+    super();
+    this.#options = { autoReconnect, retryBaseMs, retryMaxMs, attemptTimeoutMs, watchTimeoutMs };
+  }
 
   get connected() {
     return Boolean(this.#session?.writer && this.#session.device.gatt.connected);
   }
 
+  /** Id of the connected device (to remember for `reconnect`), or null. */
+  get deviceId() {
+    return this.connected ? this.#session.device.id ?? null : null;
+  }
+
+  /** True while an auto-reconnect is looking for the projector. */
+  get reconnecting() {
+    return Boolean(this.#auto);
+  }
+
   async connect() {
+    // A click wins over a running auto-reconnect.
+    this.#stopAuto();
     if (this.#session) return this.#session.opening;
     if (!isSupported()) throw new Error("Web Bluetooth is unavailable.");
-    const session = { queue: Promise.resolve(), closed: false, log: text => this.#log(text) };
-    this.#session = session;
-    session.opening = this.#open(session);
+    this.#generation++;
+    const session = this.#newSession();
+    // requestDevice runs synchronously in this call, inside the user gesture.
+    const chosen = navigator.bluetooth.requestDevice({
+      filters: [{ name: DEVICE_NAME }, { namePrefix: NAME_PREFIX }],
+      optionalServices: SERVICE_UUIDS,
+    });
+    session.opening = chosen.then(
+      device => {
+        requireOpen(session);
+        return this.#open(session, device);
+      },
+      error => {
+        this.#close(session);
+        throw error;
+      },
+    );
     return session.opening;
   }
 
-  async #open(session) {
+  /**
+   * Connect to a projector the user picked before, without a chooser. Uses
+   * navigator.bluetooth.getDevices() and never calls requestDevice. Keeps
+   * trying (watching for advertisements, or retrying with backoff) until it
+   * connects or disconnect() cancels it.
+   * Resolves to { ok, reason }: reason is "connected", "unsupported" (no
+   * getDevices), "no-device" (nothing remembered), "error" (getDevices failed)
+   * or "cancelled".
+   */
+  async reconnect({ deviceId = null } = {}) {
+    if (this.connected) return { ok: true, reason: "connected" };
+    if (this.#auto) return this.#auto.done;
+    if (this.#session) {
+      // A manual connect is already under way.
+      try {
+        await this.#session.opening;
+        return { ok: true, reason: "connected" };
+      } catch {
+        return { ok: false, reason: "cancelled" };
+      }
+    }
+    if (!canAutoReconnect()) {
+      this.#log("Auto-reconnect unavailable: this browser has no navigator.bluetooth.getDevices()");
+      return { ok: false, reason: "unsupported" };
+    }
+    this.#log("Looking for a remembered projector");
+    const generation = this.#generation;
+    let devices;
     try {
-      const device = await navigator.bluetooth.requestDevice({
-        filters: [{ name: DEVICE_NAME }, { namePrefix: "smART_s" }],
-        optionalServices: SERVICE_UUIDS,
-      });
-      requireOpen(session);
+      devices = await navigator.bluetooth.getDevices();
+    } catch (error) {
+      this.#log(`Couldn't list remembered devices: ${errorText(error)}`);
+      return { ok: false, reason: "error" };
+    }
+    // Connect or disconnect may have been called while listing.
+    if (generation !== this.#generation || this.#session || this.#auto) {
+      return this.connected ? { ok: true, reason: "connected" } : { ok: false, reason: "cancelled" };
+    }
+    const device = pickDevice(devices, deviceId);
+    if (!device) {
+      this.#log(`No remembered projector (${devices.length} remembered device(s))`);
+      return { ok: false, reason: "no-device" };
+    }
+    return this.#startAuto(device);
+  }
+
+  disconnect() {
+    this.#generation++;
+    this.#stopAuto();
+    if (this.#session) this.#close(this.#session);
+  }
+
+  #newSession() {
+    const session = { queue: Promise.resolve(), closed: false, log: text => this.#log(text) };
+    this.#session = session;
+    return session;
+  }
+
+  // Shared by connect() and reconnect(): GATT connect, find the channels,
+  // start notifications.
+  async #open(session, device) {
+    try {
       session.device = device;
-      session.onDisconnect = () => this.#close(session);
+      session.onDisconnect = () => this.#dropped(session);
       device.addEventListener("gattserverdisconnected", session.onDisconnect);
       const server = await device.gatt.connect();
       // A cancelled connection attempt can still finish. Release its link
@@ -167,14 +295,181 @@ export class Sketcher extends EventTarget {
       this.#log(`Connected to ${device.name || "unnamed device"}`);
       this.#log(`Writing to ${writer.uuid} (${describeProperties(writer)})`);
       if (notifier !== writer) this.#log(`Listening on ${notifier.uuid} (${describeProperties(notifier)})`);
+      this.#status("connected");
     } catch (error) {
       this.#close(session);
       throw error;
     }
   }
 
-  disconnect() {
-    if (this.#session) this.#close(this.#session);
+  // The link went down without disconnect() being called.
+  #dropped(session) {
+    const wasOpen = Boolean(session.writer) && !session.closed;
+    this.#close(session);
+    if (!wasOpen) return;
+    this.#log("Projector connection lost");
+    if (this.#options.autoReconnect && !this.#auto && !this.#session) this.#startAuto(session.device);
+  }
+
+  #status(state) {
+    const text = { connecting: "Reconnecting…", searching: "Looking for projector…", connected: "Connected", idle: "Not connected" }[state];
+    this.dispatchEvent(new CustomEvent("status", { detail: { state, text } }));
+  }
+
+  #startAuto(device) {
+    let cancel;
+    const auto = { device, cancelled: false, session: null, stopWait: null };
+    auto.cancelledPromise = new Promise(resolve => (cancel = resolve));
+    auto.cancel = cancel;
+    this.#auto = auto;
+    auto.done = this.#runAuto(auto).finally(() => {
+      if (this.#auto === auto) this.#auto = null;
+    });
+    return auto.done;
+  }
+
+  #stopAuto() {
+    const auto = this.#auto;
+    if (!auto) return;
+    this.#auto = null;
+    auto.cancelled = true;
+    auto.stopWait?.();
+    auto.cancel();
+    if (auto.session && this.#session === auto.session) this.#close(auto.session);
+    this.#log("Auto-reconnect stopped");
+  }
+
+  async #runAuto(auto) {
+    const { device } = auto;
+    const name = device.name || "projector";
+    const options = this.#options;
+    let delay = options.retryBaseMs;
+    let watch = typeof device.watchAdvertisements === "function";
+    // After an attempt that followed an advertisement (or a watch timeout)
+    // fails, wait on the backoff timer before watching again, so a projector
+    // that advertises but refuses connections is not hammered.
+    let seen = false;
+    for (let attempt = 1; !auto.cancelled; attempt++) {
+      this.#status("connecting");
+      this.#log(`Reconnecting to ${name} (attempt ${attempt})`);
+      if (await this.#attempt(auto)) {
+        if (this.#auto === auto) this.#auto = null;
+        this.#log(`Reconnected to ${name}`);
+        return { ok: true, reason: "connected" };
+      }
+      if (auto.cancelled) break;
+      this.#status("searching");
+      if (watch && !seen) {
+        try {
+          await this.#waitForAdvertisement(auto);
+          seen = true;
+          continue;
+        } catch (error) {
+          watch = false;
+          this.#log(`Can't watch for advertisements (${errorText(error)}): retrying on a timer instead`);
+        }
+      }
+      if (auto.cancelled) break;
+      seen = false;
+      this.#log(`Retrying in ${delay / 1000} s`);
+      await this.#sleep(auto, delay);
+      delay = Math.min(delay * 2, options.retryMaxMs);
+    }
+    this.#status("idle");
+    return { ok: false, reason: "cancelled" };
+  }
+
+  // One GATT connect. True when connected.
+  async #attempt(auto) {
+    const session = this.#newSession();
+    auto.session = session;
+    session.opening = this.#open(session, auto.device);
+    session.opening.catch(() => {});
+    let timer;
+    const timeout = new Promise(resolve => {
+      timer = setTimeout(() => resolve("timeout"), this.#options.attemptTimeoutMs);
+    });
+    try {
+      const outcome = await Promise.race([session.opening.then(() => "open"), timeout, auto.cancelledPromise.then(() => "cancelled")]);
+      if (outcome === "open" && !auto.cancelled) return true;
+      if (outcome === "timeout") {
+        this.#log("Connection attempt timed out");
+        this.#close(session);
+      }
+      return false;
+    } catch (error) {
+      if (!auto.cancelled) this.#log(`Connection attempt failed: ${errorText(error)}`);
+      return false;
+    } finally {
+      clearTimeout(timer);
+      auto.session = null;
+    }
+  }
+
+  // Resolves when the projector advertises, when the watch times out, or on
+  // cancel. Rejects when watching is not possible.
+  #waitForAdvertisement(auto) {
+    const { device } = auto;
+    return new Promise((resolve, reject) => {
+      const abort = typeof AbortController === "function" ? new AbortController() : null;
+      let timer;
+      const finish = () => {
+        clearTimeout(timer);
+        device.removeEventListener("advertisementreceived", onAdvert);
+        auto.stopWait = null;
+        abort?.abort();
+        try {
+          device.unwatchAdvertisements?.();
+        } catch {
+          // Already stopped.
+        }
+      };
+      const onAdvert = event => {
+        finish();
+        this.#log(`Projector is advertising${event?.rssi != null ? ` (RSSI ${event.rssi})` : ""}`);
+        resolve();
+      };
+      auto.stopWait = () => {
+        finish();
+        resolve();
+      };
+      timer = setTimeout(() => {
+        finish();
+        this.#log("No advertisement seen yet: trying to connect anyway");
+        resolve();
+      }, this.#options.watchTimeoutMs);
+      device.addEventListener("advertisementreceived", onAdvert);
+      let watching;
+      try {
+        watching = Promise.resolve(device.watchAdvertisements(abort ? { signal: abort.signal } : undefined));
+      } catch (error) {
+        watching = Promise.reject(error);
+      }
+      watching.then(
+        () => {
+          if (auto.stopWait) this.#log("Projector not in range: watching for its advertisements");
+        },
+        error => {
+          if (!auto.stopWait) return;
+          finish();
+          reject(error);
+        },
+      );
+    });
+  }
+
+  #sleep(auto, ms) {
+    return new Promise(resolve => {
+      const timer = setTimeout(() => {
+        auto.stopWait = null;
+        resolve();
+      }, ms);
+      auto.stopWait = () => {
+        clearTimeout(timer);
+        auto.stopWait = null;
+        resolve();
+      };
+    });
   }
 
   #log(text) {
@@ -184,12 +479,15 @@ export class Sketcher extends EventTarget {
   #close(session) {
     if (session.closed) return;
     session.closed = true;
-    this.#session = null;
+    if (this.#session === session) this.#session = null;
     session.notifier?.removeEventListener("characteristicvaluechanged", session.onNotify);
     session.device?.removeEventListener("gattserverdisconnected", session.onDisconnect);
     session.wake?.();
     session.device?.gatt?.disconnect();
-    if (session.writer) this.dispatchEvent(new Event("disconnect"));
+    if (session.writer) {
+      this.dispatchEvent(new Event("disconnect"));
+      this.#status("idle");
+    }
   }
 
   #receive(session, value) {

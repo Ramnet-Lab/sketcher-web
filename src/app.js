@@ -1,5 +1,5 @@
 // Sketcher Studio: the page that ties the gallery, "my picture" and the projector together.
-import { isSupported, Sketcher, TRANSFER_MODES } from "./ble.js";
+import { canAutoReconnect, isSupported, Sketcher, TRANSFER_MODES } from "./ble.js";
 import { loadManifest, renderDrawing, stepCount } from "./library.js";
 import {
   areaDownscale,
@@ -31,6 +31,8 @@ const el = {
   connState: $("conn-state"),
   connectBtn: $("connect-btn"),
   supportBanner: $("support-banner"),
+  autoHint: $("auto-hint"),
+  autoHintClose: $("auto-hint-close"),
   connError: $("conn-error"),
   preview: $("preview"),
   previewEmpty: $("preview-empty"),
@@ -72,12 +74,21 @@ const el = {
 };
 
 const MODE_KEY = "sketcher.transferMode";
+// Id of the projector last connected with the chooser, for auto-reconnect.
+const DEVICE_KEY = "sketcher.deviceId";
+// Set when the user pressed Disconnect: no auto-connect on load until Connect.
+const NO_AUTO_KEY = "sketcher.noAutoConnect";
+const HINT_KEY = "sketcher.autoHintDismissed";
 const LOG_LIMIT = 300;
 
 const state = {
   sketcher: null,
   connected: false,
   connecting: false,
+  // Auto-reconnect progress from the projector module: "connecting" | "searching" | null.
+  auto: null,
+  // navigator.storage.persist() is asked once, after the first saved picture.
+  persistAsked: false,
   sending: false,
   // A step image that changed while another image was being sent; sent next.
   resendImage: null,
@@ -116,6 +127,23 @@ function setError(node, message) {
 function friendlyError(err) {
   const msg = (err && (err.message || String(err))) || "Something went wrong";
   return msg.replace(/^Error:\s*/, "");
+}
+
+function readStore(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStore(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Storage can be blocked; this visit still works.
+  }
 }
 
 function toImageData(img) {
@@ -223,41 +251,86 @@ function renderConnection() {
   } else if (state.connected) {
     s.textContent = "Connected";
     s.classList.add("pill-on");
+  } else if (state.auto) {
+    s.textContent = state.auto === "searching" ? "Looking for projector…" : "Reconnecting…";
+    s.classList.add("pill-busy");
   } else {
     s.textContent = "Not connected";
     s.classList.add("pill-off");
   }
-  el.connectBtn.textContent = state.connected ? "Disconnect" : "Connect";
+  // While auto-reconnecting the button stops it (same as Disconnect).
+  el.connectBtn.textContent = state.connected ? "Disconnect" : state.auto ? "Cancel" : "Connect";
   el.connectBtn.classList.toggle("btn-primary", !state.connected);
   el.connectBtn.classList.toggle("btn-quiet", state.connected);
   renderControls();
 }
 
+const DROPPED_TEXT = "The projector disconnected. Press Connect to try again.";
+const RECONNECT_TEXT = "The projector disconnected. Trying to reconnect…";
+
+function ensureSketcher() {
+  if (state.sketcher) return state.sketcher;
+  state.sketcher = new Sketcher();
+  state.sketcher.addEventListener("disconnect", () => {
+    const was = state.connected;
+    state.connected = false;
+    renderConnection();
+    if (was) setError(el.connError, DROPPED_TEXT);
+  });
+  state.sketcher.addEventListener("status", (e) => {
+    const s = e.detail && e.detail.state;
+    state.auto = s === "connecting" || s === "searching" ? s : null;
+    // After a dropped link the module reconnects by itself.
+    if (state.auto && el.connError.textContent === DROPPED_TEXT) setError(el.connError, RECONNECT_TEXT);
+    if (s === "connected" && !state.connecting) {
+      // Connected by auto-reconnect.
+      state.connected = state.sketcher.connected !== false;
+      setError(el.connError, "");
+    }
+    renderConnection();
+  });
+  state.sketcher.addEventListener("button", (e) => onProjectorButton(e.detail && e.detail.action));
+  state.sketcher.addEventListener("log", (e) => addLog(e.detail.text));
+  return state.sketcher;
+}
+
+function showAutoHint() {
+  if (readStore(HINT_KEY)) return;
+  show(el.autoHint, true);
+}
+
+/** Connect without a click to the projector picked before, unless the user pressed Disconnect. */
+async function autoConnect() {
+  if (supportProblem() || readStore(NO_AUTO_KEY)) return;
+  const sketcher = ensureSketcher();
+  const result = await sketcher.reconnect({ deviceId: readStore(DEVICE_KEY) });
+  if (result && result.reason === "unsupported" && readStore(DEVICE_KEY)) showAutoHint();
+  if (result && result.ok) {
+    state.connected = sketcher.connected !== false;
+    renderConnection();
+  }
+}
+
 async function onConnectClick() {
   setError(el.connError, "");
-  if (state.connected) {
+  if (state.connected || state.auto) {
     state.connected = false;
+    state.auto = null;
     state.userDisconnected = state.sending;
+    writeStore(NO_AUTO_KEY, "1");
     state.sketcher.disconnect();
     renderConnection();
     return;
   }
-  if (!state.sketcher) {
-    state.sketcher = new Sketcher();
-    state.sketcher.addEventListener("disconnect", () => {
-      const was = state.connected;
-      state.connected = false;
-      renderConnection();
-      if (was) setError(el.connError, "The projector disconnected. Press Connect to try again.");
-    });
-    state.sketcher.addEventListener("button", (e) => onProjectorButton(e.detail && e.detail.action));
-    state.sketcher.addEventListener("log", (e) => addLog(e.detail.text));
-  }
+  ensureSketcher();
   state.connecting = true;
   renderConnection();
   try {
     await state.sketcher.connect();
     state.connected = state.sketcher.connected !== false;
+    writeStore(NO_AUTO_KEY, null);
+    if (state.sketcher.deviceId) writeStore(DEVICE_KEY, state.sketcher.deviceId);
+    if (!canAutoReconnect()) showAutoHint();
   } catch (err) {
     state.connected = false;
     // Closing the device chooser is not an error worth showing. Other
@@ -787,6 +860,7 @@ async function saveCurrent(token, ids) {
     const blob = await encodeSource(state.mine.source);
     const id = await savePicture({ name, blob, thumb, settings, ...ids });
     setError(el.savedError, "");
+    askPersistentStorage();
     if (token === state.uploadToken) {
       state.mine.savedId = id;
       if (!sameSettings(settings, readSettings())) schedulePersist();
@@ -795,6 +869,18 @@ async function saveCurrent(token, ids) {
   } catch (err) {
     setError(el.savedError, storageMessage(err));
   }
+}
+
+// Ask once that saved pictures are not evicted. Chromium grants or declines
+// silently; other browsers (Firefox) may prompt, so only ask where Web
+// Bluetooth exists.
+function askPersistentStorage() {
+  if (state.persistAsked || !navigator.bluetooth || !navigator.storage?.persist) return;
+  state.persistAsked = true;
+  navigator.storage.persist().then(
+    (granted) => addLog(granted ? "Saved pictures are kept (persistent storage granted)" : "Persistent storage not granted"),
+    () => {},
+  );
 }
 
 function schedulePersist() {
@@ -926,6 +1012,10 @@ function setTab(tab) {
 
 function wire() {
   el.connectBtn.addEventListener("click", onConnectClick);
+  el.autoHintClose.addEventListener("click", () => {
+    show(el.autoHint, false);
+    writeStore(HINT_KEY, "1");
+  });
   el.sendBtn.addEventListener("click", () => send());
   el.brightness.addEventListener("change", onBrightness);
   el.stepPrev.addEventListener("click", () => stepBy(-1));
@@ -1009,6 +1099,7 @@ function init() {
   rebuildMine();
   initGallery();
   refreshSaved();
+  autoConnect();
 }
 
 init();

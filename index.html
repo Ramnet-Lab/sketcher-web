@@ -22,6 +22,10 @@
 
   <div id="support-banner" class="banner" role="alert" hidden></div>
   <div id="conn-error" class="banner banner-warn" role="alert" hidden></div>
+  <div id="auto-hint" class="banner banner-info banner-dismissible" hidden>
+    <span>To reconnect to the projector by itself after a reload, open <code>chrome://flags/#enable-web-bluetooth-new-permissions-backend</code>, set it to Enabled and restart Chrome. Connect keeps working without it.</span>
+    <button id="auto-hint-close" class="btn btn-quiet btn-small" type="button" aria-label="Dismiss">✕</button>
+  </div>
 
   <main class="layout">
     <section class="projector card" aria-labelledby="proj-title">

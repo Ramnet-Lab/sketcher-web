@@ -156,6 +156,10 @@ button, input { font: inherit; color: inherit; }
   line-height: 1.4;
 }
 .banner-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.banner-info { background: #e0f1ff; color: #1a4f7a; font-weight: 600; }
+.banner-dismissible { display: flex; align-items: center; gap: 12px; }
+.banner-dismissible > span { flex: 1; }
+.banner-dismissible code { word-break: break-all; }
 
 /* ---------- layout ---------- */
 

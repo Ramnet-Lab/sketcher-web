@@ -18,8 +18,8 @@ async function routeStubs(page, manifest = stub("manifest.json")) {
 
 // Fake Web Bluetooth: a device with one characteristic that counts writes and
 // can push notifications (used for the projector's arrow buttons).
-function mockBluetooth() {
-  const bt = { writes: 0 };
+function mockBluetooth({ getDevices = false } = {}) {
+  const bt = { writes: 0, requests: 0 };
   window.__bt = bt;
   const char = new EventTarget();
   char.value = null;
@@ -32,6 +32,7 @@ function mockBluetooth() {
   const service = { getCharacteristic: async () => char };
   const device = new EventTarget();
   device.name = "smART_sketcher2.0";
+  device.id = "dev-1";
   const server = { getPrimaryService: async () => service };
   device.gatt = {
     connected: false,
@@ -47,7 +48,11 @@ function mockBluetooth() {
   Object.defineProperty(navigator, "bluetooth", {
     configurable: true,
     value: {
+      // Like Chrome: only devices picked in the chooser before are returned.
+      ...(getDevices ? { getDevices: async () => (localStorage.getItem("__granted") ? [device] : []) } : {}),
       requestDevice: async () => {
+        bt.requests++;
+        localStorage.setItem("__granted", "1");
         if (bt.requestError) {
           const e = new Error(bt.requestError.message);
           e.name = bt.requestError.name;
@@ -64,9 +69,9 @@ function mockBluetooth() {
   };
 }
 
-async function open(page, { bluetooth = true, count = 22, manifest } = {}) {
+async function open(page, { bluetooth = true, count = 22, manifest, getDevices = false } = {}) {
   await routeStubs(page, manifest);
-  if (bluetooth) await page.addInitScript(mockBluetooth);
+  if (bluetooth) await page.addInitScript(mockBluetooth, { getDevices });
   else await page.addInitScript(() => Object.defineProperty(navigator, "bluetooth", { configurable: true, value: undefined }));
   await page.goto("/index.html");
   await expect(page.locator("#gallery .tile")).toHaveCount(count);
@@ -118,6 +123,55 @@ test("connect and disconnect", async ({ page }) => {
   await page.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.locator("#conn-state")).toHaveText("Not connected");
   await expect(page.locator("#conn-error")).toBeHidden();
+});
+
+test("reload with a remembered projector connects without a click", async ({ page }) => {
+  await open(page, { getDevices: true });
+  // First visit: nothing remembered yet, so the chooser is needed once.
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+  await connect(page);
+  expect(await page.evaluate(() => localStorage.getItem("sketcher.deviceId"))).toBe("dev-1");
+  await page.reload();
+  await expect(page.locator("#conn-state")).toHaveText("Connected");
+  await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
+  expect(await page.evaluate(() => [window.__bt.requests, window.__reconnectCalls])).toEqual([0, 1]);
+  await expect(page.locator("#auto-hint")).toBeHidden();
+  await expect(page.locator("#log-box")).toContainText("Connected to smART_sketcher2.0");
+});
+
+test("after Disconnect a reload stays disconnected until Connect is pressed", async ({ page }) => {
+  await open(page, { getDevices: true });
+  await connect(page);
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+  await page.reload();
+  await expect(page.locator("#gallery .tile")).toHaveCount(22);
+  await page.waitForTimeout(200);
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+  expect(await page.evaluate(() => window.__reconnectCalls || 0)).toBe(0);
+  // Connecting by hand turns auto-connect back on.
+  await connect(page);
+  await page.reload();
+  await expect(page.locator("#conn-state")).toHaveText("Connected");
+});
+
+test("without getDevices a dismissible hint names the Chrome flag", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#auto-hint")).toBeHidden();
+  await connect(page);
+  await expect(page.locator("#auto-hint")).toBeVisible();
+  await expect(page.locator("#auto-hint")).toContainText("chrome://flags/#enable-web-bluetooth-new-permissions-backend");
+  // Reload: still remembered, cannot auto-connect, hint shows again; manual Connect works.
+  await page.reload();
+  await expect(page.locator("#auto-hint")).toBeVisible();
+  await expect(page.locator("#conn-state")).toHaveText("Not connected");
+  await page.getByRole("button", { name: "Dismiss" }).click();
+  await expect(page.locator("#auto-hint")).toBeHidden();
+  await connect(page);
+  await page.reload();
+  await expect(page.locator("#gallery .tile")).toHaveCount(22);
+  await page.waitForTimeout(200);
+  await expect(page.locator("#auto-hint")).toBeHidden();
 });
 
 test("gallery filter, search and pick", async ({ page }) => {

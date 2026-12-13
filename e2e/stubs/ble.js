@@ -12,6 +12,10 @@ export function isSupported() {
   return Boolean(navigator.bluetooth);
 }
 
+export function canAutoReconnect() {
+  return typeof navigator.bluetooth?.getDevices === "function";
+}
+
 export class Sketcher extends EventTarget {
   #device = null;
   #char = null;
@@ -20,8 +24,39 @@ export class Sketcher extends EventTarget {
     return Boolean(this.#device && this.#device.gatt.connected);
   }
 
+  get deviceId() {
+    return this.connected ? this.#device.id ?? null : null;
+  }
+
+  get reconnecting() {
+    return false;
+  }
+
   async connect() {
-    this.#device = await navigator.bluetooth.requestDevice({ filters: [{ name: "smART_sketcher2.0" }] });
+    await this.#open(await navigator.bluetooth.requestDevice({ filters: [{ name: "smART_sketcher2.0" }] }));
+  }
+
+  // Like the real module, minus the retry loop: one attempt with a remembered device.
+  async reconnect({ deviceId = null } = {}) {
+    if (!canAutoReconnect()) {
+      this.#log("Auto-reconnect unavailable: this browser has no navigator.bluetooth.getDevices()");
+      return { ok: false, reason: "unsupported" };
+    }
+    const devices = await navigator.bluetooth.getDevices();
+    const device = devices.find((d) => d.id === deviceId) || devices.find((d) => d.name?.startsWith("smART_s"));
+    if (!device) return { ok: false, reason: "no-device" };
+    this.#status("connecting");
+    globalThis.__reconnectCalls = (globalThis.__reconnectCalls || 0) + 1;
+    await this.#open(device);
+    return { ok: true, reason: "connected" };
+  }
+
+  #status(state) {
+    this.dispatchEvent(new CustomEvent("status", { detail: { state } }));
+  }
+
+  async #open(device) {
+    this.#device = device;
     this.#device.addEventListener("gattserverdisconnected", () => this.dispatchEvent(new Event("disconnect")));
     const server = await this.#device.gatt.connect();
     const service = await server.getPrimaryService(0xffe0);
@@ -33,6 +68,7 @@ export class Sketcher extends EventTarget {
     });
     await this.#char.startNotifications();
     this.#log(`Connected to ${this.#device.name}`);
+    this.#status("connected");
   }
 
   #log(text) {
