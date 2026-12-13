@@ -1,0 +1,273 @@
+{
+  "title": "Къщичка със слънце",
+  "canvas": [
+    160,
+    128
+  ],
+  "steps": [
+    {
+      "instruction": "Нарисувай стените на къщичката.",
+      "shapes": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              44,
+              58
+            ],
+            [
+              116,
+              58
+            ],
+            [
+              116,
+              112
+            ],
+            [
+              44,
+              112
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Draw the walls of the house."
+    },
+    {
+      "instruction": "Добави триъгълния покрив и комина.",
+      "shapes": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              36,
+              58
+            ],
+            [
+              80,
+              22
+            ],
+            [
+              124,
+              58
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              98,
+              37
+            ],
+            [
+              98,
+              22
+            ],
+            [
+              110,
+              22
+            ],
+            [
+              110,
+              46
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add the triangle roof and chimney."
+    },
+    {
+      "instruction": "Нарисувай вратата и прозорчето.",
+      "shapes": [
+        {
+          "type": "line",
+          "points": [
+            [
+              56,
+              112
+            ],
+            [
+              56,
+              78
+            ],
+            [
+              76,
+              78
+            ],
+            [
+              76,
+              112
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            70,
+            94,
+            73,
+            97
+          ],
+          "width": 2,
+          "fill": true
+        },
+        {
+          "type": "polygon",
+          "points": [
+            [
+              88,
+              72
+            ],
+            [
+              108,
+              72
+            ],
+            [
+              108,
+              92
+            ],
+            [
+              88,
+              92
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              98,
+              72
+            ],
+            [
+              98,
+              92
+            ]
+          ],
+          "width": 1
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              88,
+              82
+            ],
+            [
+              108,
+              82
+            ]
+          ],
+          "width": 1
+        }
+      ],
+      "instruction_en": "Draw the door and window."
+    },
+    {
+      "instruction": "Добави усмихнато слънчице горе!",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "box": [
+            122,
+            12,
+            146,
+            36
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              134,
+              4
+            ],
+            [
+              134,
+              9
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              115,
+              24
+            ],
+            [
+              120,
+              24
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              148,
+              24
+            ],
+            [
+              154,
+              24
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              134,
+              39
+            ],
+            [
+              134,
+              44
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              120,
+              10
+            ],
+            [
+              124,
+              14
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              144,
+              34
+            ],
+            [
+              148,
+              38
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add a smiling sun up above!"
+    }
+  ],
+  "title_en": "Sunny House"
+}

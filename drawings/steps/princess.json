@@ -1,0 +1,336 @@
+{
+  "title": "Принцеса с корона",
+  "canvas": [
+    160,
+    128
+  ],
+  "steps": [
+    {
+      "instruction": "Нарисувай личицето на принцесата.",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "box": [
+            54,
+            40,
+            106,
+            92
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Draw the princess's face."
+    },
+    {
+      "instruction": "Добави бляскавата корона отгоре.",
+      "shapes": [
+        {
+          "type": "polygon",
+          "points": [
+            [
+              58,
+              42
+            ],
+            [
+              54,
+              18
+            ],
+            [
+              70,
+              30
+            ],
+            [
+              80,
+              12
+            ],
+            [
+              90,
+              30
+            ],
+            [
+              106,
+              18
+            ],
+            [
+              102,
+              42
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            77,
+            8,
+            83,
+            14
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add the sparkling crown on top."
+    },
+    {
+      "instruction": "Нарисувай дългата красива коса.",
+      "shapes": [
+        {
+          "type": "cubic",
+          "points": [
+            [
+              56,
+              52
+            ],
+            [
+              68,
+              44
+            ],
+            [
+              80,
+              52
+            ],
+            [
+              80,
+              40
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              80,
+              40
+            ],
+            [
+              80,
+              52
+            ],
+            [
+              92,
+              44
+            ],
+            [
+              104,
+              52
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              54,
+              52
+            ],
+            [
+              32,
+              64
+            ],
+            [
+              32,
+              98
+            ],
+            [
+              46,
+              114
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              106,
+              52
+            ],
+            [
+              128,
+              64
+            ],
+            [
+              128,
+              98
+            ],
+            [
+              114,
+              114
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Draw her long flowing hair."
+    },
+    {
+      "instruction": "Добави очички, усмивка и рокличката.",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "box": [
+            66,
+            60,
+            72,
+            66
+          ],
+          "width": 2,
+          "fill": true
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            88,
+            60,
+            94,
+            66
+          ],
+          "width": 2,
+          "fill": true
+        },
+        {
+          "type": "arc",
+          "box": [
+            70,
+            68,
+            90,
+            82
+          ],
+          "start": 20,
+          "end": 160,
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              72,
+              92
+            ],
+            [
+              72,
+              100
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              88,
+              92
+            ],
+            [
+              88,
+              100
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              46,
+              116
+            ],
+            [
+              72,
+              100
+            ],
+            [
+              80,
+              108
+            ],
+            [
+              88,
+              100
+            ],
+            [
+              114,
+              116
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add eyes, smile, and her dress."
+    },
+    {
+      "instruction": "Добави скъпоценни камъчета и звездички!",
+      "shapes": [
+        {
+          "type": "ellipse",
+          "box": [
+            77,
+            30,
+            83,
+            36
+          ],
+          "width": 1
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              24,
+              28
+            ],
+            [
+              24,
+              40
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              18,
+              34
+            ],
+            [
+              30,
+              34
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              136,
+              28
+            ],
+            [
+              136,
+              40
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              130,
+              34
+            ],
+            [
+              142,
+              34
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add shiny gems and stars!"
+    }
+  ],
+  "title_en": "Princess with a Crown"
+}

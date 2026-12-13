@@ -1,0 +1,244 @@
+{
+  "title": "Ракета в космоса",
+  "canvas": [
+    160,
+    128
+  ],
+  "steps": [
+    {
+      "instruction": "Нарисувай тялото на ракетата.",
+      "shapes": [
+        {
+          "type": "cubic",
+          "points": [
+            [
+              80,
+              14
+            ],
+            [
+              58,
+              36
+            ],
+            [
+              58,
+              74
+            ],
+            [
+              62,
+              94
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "cubic",
+          "points": [
+            [
+              80,
+              14
+            ],
+            [
+              102,
+              36
+            ],
+            [
+              102,
+              74
+            ],
+            [
+              98,
+              94
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              62,
+              94
+            ],
+            [
+              98,
+              94
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Draw the body of the rocket."
+    },
+    {
+      "instruction": "Добави крилцата от двете страни.",
+      "shapes": [
+        {
+          "type": "line",
+          "points": [
+            [
+              60,
+              72
+            ],
+            [
+              42,
+              96
+            ],
+            [
+              62,
+              90
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              100,
+              72
+            ],
+            [
+              118,
+              96
+            ],
+            [
+              98,
+              90
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add the side fins."
+    },
+    {
+      "instruction": "Нарисувай кръглото прозорче и носа.",
+      "shapes": [
+        {
+          "type": "line",
+          "points": [
+            [
+              66,
+              36
+            ],
+            [
+              94,
+              36
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            69,
+            48,
+            91,
+            70
+          ],
+          "width": 2
+        },
+        {
+          "type": "ellipse",
+          "box": [
+            73,
+            52,
+            87,
+            66
+          ],
+          "width": 1
+        }
+      ],
+      "instruction_en": "Draw the round window and nose cone."
+    },
+    {
+      "instruction": "Добави пламък и звездички!",
+      "shapes": [
+        {
+          "type": "line",
+          "points": [
+            [
+              68,
+              94
+            ],
+            [
+              74,
+              114
+            ],
+            [
+              80,
+              104
+            ],
+            [
+              86,
+              114
+            ],
+            [
+              92,
+              94
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              28,
+              28
+            ],
+            [
+              28,
+              40
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              22,
+              34
+            ],
+            [
+              34,
+              34
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              132,
+              42
+            ],
+            [
+              132,
+              54
+            ]
+          ],
+          "width": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              126,
+              48
+            ],
+            [
+              138,
+              48
+            ]
+          ],
+          "width": 2
+        }
+      ],
+      "instruction_en": "Add the rocket flame and stars!"
+    }
+  ],
+  "title_en": "Space Rocket"
+}
