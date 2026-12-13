@@ -50,6 +50,20 @@
         <span>☀️ Brightness</span>
         <input id="brightness" type="range" min="34" max="99" value="70" disabled>
       </label>
+
+      <details id="troubleshoot" class="troubleshoot">
+        <summary>🛠️ Troubleshooting</summary>
+        <p class="hint">Picture not showing up? Pick another sending mode and press Send again.</p>
+        <label class="mode-row" for="transfer-mode">
+          <span>Sending mode</span>
+          <select id="transfer-mode"></select>
+        </label>
+        <pre id="log-box" class="log-box" tabindex="0" aria-label="Projector log"></pre>
+        <div class="log-actions">
+          <button id="log-copy" class="btn btn-quiet btn-small" type="button">Copy log</button>
+          <button id="log-clear" class="btn btn-quiet btn-small" type="button">Clear</button>
+        </div>
+      </details>
     </section>
 
     <section class="browse card">

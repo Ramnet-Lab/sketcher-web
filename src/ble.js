@@ -3,9 +3,20 @@ import {
   buildCommand, parseNotification, rgbaToRgb565Lines,
 } from "./protocol.js";
 
-const CHUNK_SIZE = 80; // Must match the 0x50 (80-byte packet) value in the Send Image command.
 const CREDIT_TIMEOUT_MS = 2000;
 const DONE_TIMEOUT_MS = 500;
+// Give up when this many lines in a row at the start of a transfer get no OK.
+const STALL_LINES = 3;
+
+// Ways to push each 320-byte scanline over the link. Which one a given
+// projector and browser accept is found by trying; "safe" is the default.
+export const TRANSFER_MODES = Object.freeze([
+  { id: "safe", label: "Safe: 20-byte packets, confirmed", chunkSize: 20, withResponse: true },
+  { id: "line", label: "Whole line, confirmed", chunkSize: 320, withResponse: true },
+  { id: "80-resp", label: "80-byte packets, confirmed", chunkSize: 80, withResponse: true },
+  { id: "80-fast", label: "80-byte packets, fast", chunkSize: 80, withResponse: false },
+  { id: "20-fast", label: "20-byte packets, fast", chunkSize: 20, withResponse: false },
+].map(Object.freeze));
 
 export function isSupported() {
   return typeof globalThis.navigator?.bluetooth?.requestDevice === "function";
@@ -40,6 +51,42 @@ function write(session, bytes, command = false) {
   return channel.writeValue(bytes);
 }
 
+function describeProperties(channel) {
+  const names = ["write", "writeWithoutResponse", "notify", "indicate"];
+  return names.filter(name => channel.properties[name]).join(", ") || "none";
+}
+
+// Image data writes use the write type the transfer mode asks for, falling
+// back to the other one only when the characteristic does not offer it.
+function dataWriter(session, mode) {
+  const channel = session.writer;
+  const { write: canWith, writeWithoutResponse: canWithout } = channel.properties;
+  let withResponse = mode.withResponse;
+  if (withResponse && !canWith && canWithout) {
+    withResponse = false;
+    session.log("Characteristic has no 'write' property: using write without response instead.");
+  } else if (!withResponse && !canWithout && canWith) {
+    withResponse = true;
+    session.log("Characteristic has no 'writeWithoutResponse' property: using write with response instead.");
+  }
+  return bytes => {
+    requireOpen(session);
+    if (withResponse) {
+      return channel.writeValueWithResponse ? channel.writeValueWithResponse(bytes) : channel.writeValue(bytes);
+    }
+    return channel.writeValueWithoutResponse(bytes);
+  };
+}
+
+async function logged(session, promise) {
+  try {
+    return await promise;
+  } catch (error) {
+    if (!session.closed) session.log(`Write failed: ${error?.message || error}`);
+    throw error;
+  }
+}
+
 function shortParams(value) {
   if (!Number.isInteger(value) || value < 0 || value > 0xffff) {
     throw new RangeError("Expected an unsigned 16-bit command parameter.");
@@ -66,11 +113,14 @@ async function waitForReply(session, ready, timeout) {
   requireOpen(session);
 }
 
+// Returns false when no OK arrived in time.
 async function takeCredit(session) {
   const image = session.transfer;
   await waitForReply(session, () => image.credits > 0, CREDIT_TIMEOUT_MS);
   // The reference proceeds after a missing ACK, including the command ACK.
-  if (image.credits > 0) image.credits--;
+  if (image.credits === 0) return false;
+  image.credits--;
+  return true;
 }
 
 export class Sketcher extends EventTarget {
@@ -83,7 +133,7 @@ export class Sketcher extends EventTarget {
   async connect() {
     if (this.#session) return this.#session.opening;
     if (!isSupported()) throw new Error("Web Bluetooth is unavailable.");
-    const session = { queue: Promise.resolve(), closed: false };
+    const session = { queue: Promise.resolve(), closed: false, log: text => this.#log(text) };
     this.#session = session;
     session.opening = this.#open(session);
     return session.opening;
@@ -112,6 +162,9 @@ export class Sketcher extends EventTarget {
       await notifier.startNotifications();
       requireOpen(session);
       session.writer = writer;
+      this.#log(`Connected to ${device.name || "unnamed device"}`);
+      this.#log(`Writing to ${writer.uuid} (${describeProperties(writer)})`);
+      if (notifier !== writer) this.#log(`Listening on ${notifier.uuid} (${describeProperties(notifier)})`);
     } catch (error) {
       this.#close(session);
       throw error;
@@ -120,6 +173,10 @@ export class Sketcher extends EventTarget {
 
   disconnect() {
     if (this.#session) this.#close(this.#session);
+  }
+
+  #log(text) {
+    this.dispatchEvent(new CustomEvent("log", { detail: { text } }));
   }
 
   #close(session) {
@@ -150,6 +207,7 @@ export class Sketcher extends EventTarget {
       image.done ||= done;
       session.wake?.();
     }
+    this.#log(`Projector says: ${packet.text}`);
     this.dispatchEvent(new CustomEvent("notify", { detail: { text: packet.text } }));
     if (button) this.dispatchEvent(new CustomEvent("button", { detail: { action: button } }));
   }
@@ -166,38 +224,63 @@ export class Sketcher extends EventTarget {
     return result;
   }
 
-  async sendImage(imageData, { onProgress } = {}) {
+  async sendImage(imageData, { onProgress, mode: modeId = "safe" } = {}) {
     if (imageData?.width !== WIDTH || imageData?.height !== HEIGHT) {
       throw new RangeError("Expected a 160×128 ImageData.");
     }
+    const mode = TRANSFER_MODES.find(m => m.id === modeId);
+    if (!mode) throw new RangeError(`Unknown transfer mode "${modeId}".`);
     const lines = rgbaToRgb565Lines(imageData.data);
     return this.#enqueue(async session => {
       const image = { credits: 0, done: false };
+      const started = Date.now();
+      let timeouts = 0;
+      let stalled = false;
       session.transfer = image;
+      session.log(`Sending picture in mode "${mode.id}" (${mode.chunkSize}-byte packets, ${mode.withResponse ? "with" : "without"} response)`);
       try {
-        await write(session, buildCommand(CMD.SEND_IMAGE, [0, 0, 0x50, 0, 1, 0]), true);
-        await takeCredit(session);
+        const send = dataWriter(session, mode);
+        await logged(session, write(session, buildCommand(CMD.SEND_IMAGE, [0, 0, 0x50, 0, 1, 0]), true));
+        if (!(await takeCredit(session))) session.log("No OK after the Send Image command");
         for (const [index, line] of lines.entries()) {
-          for (let offset = 0; offset < line.length; offset += CHUNK_SIZE) {
-            await write(session, line.subarray(offset, offset + CHUNK_SIZE));
+          for (let offset = 0; offset < line.length; offset += mode.chunkSize) {
+            await logged(session, send(line.subarray(offset, offset + mode.chunkSize)));
           }
-          await takeCredit(session);
+          if (!(await takeCredit(session))) {
+            timeouts++;
+            session.log(`No OK after line ${index + 1}`);
+            if (timeouts === STALL_LINES && index + 1 === STALL_LINES) {
+              stalled = true;
+              break;
+            }
+          }
           onProgress?.(index + 1, HEIGHT);
         }
-        await waitForReply(session, () => image.done, DONE_TIMEOUT_MS);
+        if (!stalled) await waitForReply(session, () => image.done, DONE_TIMEOUT_MS);
       } catch (error) {
         // A partial frame leaves the projector expecting more pixel bytes.
+        session.log(`Transfer failed after ${Date.now() - started} ms: ${error?.message || error}`);
         this.#close(session);
         throw error;
       } finally {
         session.transfer = null;
       }
+      const ms = Date.now() - started;
+      if (stalled) {
+        session.log(`Transfer stopped after ${ms} ms: no OK for the first ${STALL_LINES} lines`);
+        // Leave the link up so another mode can be tried straight away.
+        throw new Error(
+          `The projector is not acknowledging data in mode "${mode.id}". Try another mode in Troubleshooting.`,
+        );
+      }
+      session.log(`Transfer finished in mode "${mode.id}" in ${ms} ms, ${timeouts} line(s) without OK`);
+      return { mode: mode.id, lines: HEIGHT, timeouts, ms };
     });
   }
 
   #command(id, params) {
     const bytes = buildCommand(id, params);
-    return this.#enqueue(session => write(session, bytes, true));
+    return this.#enqueue(session => logged(session, write(session, bytes, true)));
   }
 
   async setBrightness(n) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as nextTurn } from "node:timers/promises";
-import { isSupported, Sketcher } from "../src/ble.js";
+import { isSupported, Sketcher, TRANSFER_MODES } from "../src/ble.js";
 import {
   CHAR_UUID, CMD, DEVICE_NAME, HEIGHT, SERVICE_UUIDS, WIDTH,
   buildCommand, parseNotification, rgbaToRgb565Lines,
@@ -88,6 +88,7 @@ class FakeCharacteristic extends EventTarget {
 
 function fakeProjector(t, ...services) {
   const device = new EventTarget();
+  device.name = DEVICE_NAME;
   device.gatt = {
     connected: false,
     async connect() {
@@ -141,9 +142,9 @@ test("two images and a step command share one queue and consume one credit per l
   const second = image();
   second.data.set([0, 0, 255, 255]);
   const sends = Promise.all([
-    sketcher.sendImage(first, { onProgress: (line, total) => progress.push([line, total]) }),
+    sketcher.sendImage(first, { mode: "80-fast", onProgress: (line, total) => progress.push([line, total]) }),
     sketcher.nextStep(),
-    sketcher.sendImage(second),
+    sketcher.sendImage(second, { mode: "80-fast" }),
   ]);
   const { writes } = channel;
   const header = Uint8Array.of(1, 0, 0, 0, 0x50, 0, 1, 0);
@@ -233,7 +234,7 @@ test("missing command and line ACKs time out after two seconds each", async t =>
   const { sketcher } = fakeProjector(t, [channel]);
   await sketcher.connect();
   const progress = [];
-  const upload = sketcher.sendImage(image(), { onProgress: line => progress.push(line) });
+  const upload = sketcher.sendImage(image(), { mode: "80-resp", onProgress: line => progress.push(line) });
   const step = sketcher.nextStep();
   await nextTurn();
 
@@ -261,7 +262,12 @@ test("missing command and line ACKs time out after two seconds each", async t =>
   await nextTurn();
   assert.equal(channel.writes.length, frameWrites);
   t.mock.timers.tick(1);
-  await Promise.all([upload, step]);
+  const [summary] = await Promise.all([upload, step]);
+  // The command ACK timeout is not a line; line 1 is the only line without an OK.
+  assert.equal(summary.mode, "80-resp");
+  assert.equal(summary.lines, HEIGHT);
+  assert.equal(summary.timeouts, 1);
+  assert.equal(typeof summary.ms, "number");
   assert.deepEqual(channel.writes.at(-1).bytes, buildCommand(CMD.NEXT_STEP));
 });
 
@@ -309,4 +315,144 @@ test("disconnect during GATT connection setup releases a late link", async t => 
   await cancelled;
   assert.equal(device.gatt.connected, false);
   assert.equal(channel.subscriptions, 0);
+});
+
+// A projector that answers OK_01 to the command, OK after every full line,
+// and Done with the last line's OK.
+function autoAck(channel) {
+  let bytes = 0;
+  channel.onWrite = chunk => {
+    if (chunk.length === 8 && chunk[0] === CMD.SEND_IMAGE) return channel.notify("OK_01");
+    bytes += chunk.length;
+    if (bytes % 320 === 0) channel.notify(bytes === 320 * HEIGHT ? "OKDONE" : "OK");
+  };
+}
+
+test("transfer modes are ordered presets with safe first", () => {
+  assert.deepEqual(TRANSFER_MODES.map(m => [m.id, m.chunkSize, m.withResponse]), [
+    ["safe", 20, true],
+    ["line", 320, true],
+    ["80-resp", 80, true],
+    ["80-fast", 80, false],
+    ["20-fast", 20, false],
+  ]);
+  assert.ok(TRANSFER_MODES.every(m => typeof m.label === "string" && m.label));
+});
+
+test("each mode writes its chunk size with its write type and returns a summary", async t => {
+  const channel = new FakeCharacteristic(CHAR_UUID, { write: true, writeWithoutResponse: true, notify: true });
+  const { sketcher } = fakeProjector(t, [channel]);
+  await sketcher.connect();
+  autoAck(channel);
+  for (const mode of TRANSFER_MODES) {
+    channel.writes = [];
+    const summary = await sketcher.sendImage(image(), { mode: mode.id });
+    assert.equal(summary.mode, mode.id);
+    assert.equal(summary.lines, HEIGHT);
+    assert.equal(summary.timeouts, 0);
+    assert.ok(summary.ms >= 0);
+    const [header, ...data] = channel.writes;
+    assert.deepEqual(header, { mode: "with", bytes: Uint8Array.of(1, 0, 0, 0, 0x50, 0, 1, 0) });
+    assert.equal(data.length, HEIGHT * (320 / mode.chunkSize), mode.id);
+    assert.ok(data.every(w => w.bytes.length === mode.chunkSize), mode.id);
+    assert.ok(data.every(w => w.mode === (mode.withResponse ? "with" : "without")), mode.id);
+  }
+  // No mode argument means the safe mode.
+  channel.writes = [];
+  assert.equal((await sketcher.sendImage(image())).mode, "safe");
+  assert.ok(channel.writes.slice(1).every(w => w.mode === "with" && w.bytes.length === 20));
+  await assert.rejects(sketcher.sendImage(image(), { mode: "warp" }), RangeError);
+});
+
+test("a missing write property falls back to the other write type and says so", async t => {
+  for (const [properties, mode, expected, warning] of [
+    [{ write: true, notify: true }, "80-fast", "with", /no 'writeWithoutResponse'/],
+    [{ writeWithoutResponse: true, notify: true }, "line", "without", /no 'write'/],
+  ]) {
+    const channel = new FakeCharacteristic(CHAR_UUID, properties);
+    const { sketcher } = fakeProjector(t, [channel]);
+    const logs = [];
+    sketcher.addEventListener("log", event => logs.push(event.detail.text));
+    await sketcher.connect();
+    autoAck(channel);
+    await sketcher.sendImage(image(), { mode });
+    assert.ok(channel.writes.slice(1).every(w => w.mode === expected), mode);
+    assert.ok(logs.some(text => warning.test(text)), mode);
+    sketcher.disconnect();
+  }
+});
+
+test("three silent lines at the start stop the transfer but keep the link", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const channel = new FakeCharacteristic(CHAR_UUID, { write: true, writeWithoutResponse: true, notify: true });
+  const { sketcher } = fakeProjector(t, [channel]);
+  const logs = [], disconnects = [], progress = [];
+  sketcher.addEventListener("log", event => logs.push(event.detail.text));
+  sketcher.addEventListener("disconnect", () => disconnects.push(true));
+  await sketcher.connect();
+  assert.ok(logs.includes(`Connected to ${DEVICE_NAME}`));
+  assert.ok(logs.some(text => text.includes(CHAR_UUID) && text.includes("writeWithoutResponse")));
+
+  const upload = sketcher.sendImage(image(), { mode: "80-fast", onProgress: line => progress.push(line) });
+  const rejected = assert.rejects(upload, /not acknowledging data in mode "80-fast".*Troubleshooting/);
+  for (let i = 0; i < 4; i++) {
+    await nextTurn();
+    t.mock.timers.tick(2000);
+  }
+  await rejected;
+  assert.deepEqual(progress, [1, 2]);
+  assert.equal(channel.writes.length, 1 + 3 * 4);
+  assert.equal(sketcher.connected, true);
+  assert.deepEqual(disconnects, []);
+  for (const line of [1, 2, 3]) assert.ok(logs.includes(`No OK after line ${line}`));
+  assert.ok(logs.some(text => /^Sending picture in mode "80-fast"/.test(text)));
+  assert.ok(logs.some(text => /^Transfer stopped after \d+ ms/.test(text)));
+
+  // The queue and link still work for the next attempt.
+  await sketcher.nextStep();
+  assert.deepEqual(channel.writes.at(-1).bytes, buildCommand(CMD.NEXT_STEP));
+  channel.notify("OK_05");
+  assert.ok(logs.includes("Projector says: OK_05"));
+});
+
+test("silent lines after an acknowledged one are counted, not fatal", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const channel = new FakeCharacteristic(CHAR_UUID, { write: true, notify: true });
+  const { sketcher } = fakeProjector(t, [channel]);
+  await sketcher.connect();
+  const logs = [];
+  sketcher.addEventListener("log", event => logs.push(event.detail.text));
+  // Line 1 is acknowledged, lines 2 to 5 are not, the rest are.
+  let bytes = 0;
+  channel.onWrite = chunk => {
+    if (chunk.length === 8) return channel.notify("OK_01");
+    bytes += chunk.length;
+    const line = bytes / 320;
+    if (Number.isInteger(line) && (line === 1 || line > 5)) channel.notify(line === HEIGHT ? "OKDONE" : "OK");
+  };
+  const upload = sketcher.sendImage(image(), { mode: "line" });
+  for (let i = 0; i < 6; i++) {
+    await nextTurn();
+    t.mock.timers.tick(2000);
+  }
+  const summary = await upload;
+  assert.equal(summary.timeouts, 4);
+  assert.equal(sketcher.connected, true);
+  assert.ok(logs.some(text => /^Transfer finished in mode "line" in \d+ ms, 4 line/.test(text)));
+});
+
+test("write errors are logged and close the link", async t => {
+  const channel = new FakeCharacteristic(CHAR_UUID, { write: true, notify: true });
+  const { sketcher } = fakeProjector(t, [channel]);
+  await sketcher.connect();
+  const logs = [];
+  sketcher.addEventListener("log", event => logs.push(event.detail.text));
+  autoAck(channel);
+  channel.writeValueWithResponse = async bytes => {
+    if (bytes.length === 8) return channel.notify("OK_01");
+    throw new Error("GATT operation failed");
+  };
+  await assert.rejects(sketcher.sendImage(image()), /GATT operation failed/);
+  assert.ok(logs.includes("Write failed: GATT operation failed"));
+  assert.equal(sketcher.connected, false);
 });

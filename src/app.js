@@ -1,5 +1,5 @@
 // Sketcher Studio: the page that ties the gallery, "my picture" and the projector together.
-import { isSupported, Sketcher } from "./ble.js";
+import { isSupported, Sketcher, TRANSFER_MODES } from "./ble.js";
 import { loadManifest, renderDrawing, stepCount } from "./library.js";
 import { placement, processImage, TARGET_WIDTH as W, TARGET_HEIGHT as H } from "./image-tools.js";
 
@@ -38,7 +38,14 @@ const el = {
   level: $("level"),
   invert: $("invert"),
   uploadError: $("upload-error"),
+  transferMode: $("transfer-mode"),
+  logBox: $("log-box"),
+  logCopy: $("log-copy"),
+  logClear: $("log-clear"),
 };
+
+const MODE_KEY = "sketcher.transferMode";
+const LOG_LIMIT = 300;
 
 const state = {
   sketcher: null,
@@ -61,6 +68,7 @@ const state = {
   entryById: new Map(),
   category: "All",
   renderToken: 0,
+  logLines: [],
 };
 
 const previewCtx = el.preview.getContext("2d");
@@ -92,6 +100,67 @@ function isSteps(entry) {
 /** The image the projector would get right now (exactly what the preview shows). */
 function currentImage() {
   return state.tab === "gallery" ? state.sel.image : state.mine.image;
+}
+
+// ---------- troubleshooting ----------
+
+function savedMode() {
+  let id = null;
+  try {
+    id = localStorage.getItem(MODE_KEY);
+  } catch {
+    // Storage can be blocked; the default mode is fine then.
+  }
+  return TRANSFER_MODES.some((m) => m.id === id) ? id : TRANSFER_MODES[0].id;
+}
+
+function initTroubleshooting() {
+  el.transferMode.replaceChildren(
+    ...TRANSFER_MODES.map((m) => {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.label;
+      return o;
+    }),
+  );
+  el.transferMode.value = savedMode();
+  el.transferMode.addEventListener("change", () => {
+    try {
+      localStorage.setItem(MODE_KEY, el.transferMode.value);
+    } catch {
+      // Not saved, but still used for this visit.
+    }
+    addLog(`Sending mode set to "${el.transferMode.value}"`);
+  });
+  el.logCopy.addEventListener("click", copyLog);
+  el.logClear.addEventListener("click", () => {
+    state.logLines = [];
+    el.logBox.textContent = "";
+  });
+}
+
+function addLog(text) {
+  const t = new Date();
+  const pad = (n, w = 2) => String(n).padStart(w, "0");
+  const stamp = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}.${pad(t.getMilliseconds(), 3)}`;
+  state.logLines.push(`${stamp} ${text}`);
+  if (state.logLines.length > LOG_LIMIT) state.logLines.splice(0, state.logLines.length - LOG_LIMIT);
+  el.logBox.textContent = state.logLines.join("\n");
+  el.logBox.scrollTop = el.logBox.scrollHeight;
+}
+
+async function copyLog() {
+  const text = state.logLines.join("\n");
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    // Fall back to selecting the text so it can be copied by hand.
+    getSelection().selectAllChildren(el.logBox);
+  }
+  el.logCopy.textContent = copied ? "Copied!" : "Press Ctrl+C";
+  setTimeout(() => (el.logCopy.textContent = "Copy log"), 1500);
 }
 
 // ---------- support / connection ----------
@@ -148,6 +217,7 @@ async function onConnectClick() {
       if (was) setError(el.connError, "The projector disconnected. Press Connect to try again.");
     });
     state.sketcher.addEventListener("button", (e) => onProjectorButton(e.detail && e.detail.action));
+    state.sketcher.addEventListener("log", (e) => addLog(e.detail.text));
   }
   state.connecting = true;
   renderConnection();
@@ -214,6 +284,7 @@ function renderControls() {
   // Disconnect stays available while sending, so a stalled projector can be cancelled.
   el.connectBtn.disabled = state.connecting || Boolean(supportProblem());
   el.brightness.disabled = busy || !state.connected;
+  el.transferMode.disabled = busy;
 
   const entry = state.sel.entry;
   const n = isSteps(entry) ? stepCount(entry) : 1;
@@ -262,8 +333,11 @@ async function send(img = currentImage()) {
   let ok = false;
   let lastDone = 0;
   let lastTotal = H;
+  let summary = null;
+  const started = performance.now();
   try {
-    await state.sketcher.sendImage(toImageData(img), {
+    summary = await state.sketcher.sendImage(toImageData(img), {
+      mode: el.transferMode.value,
       onProgress: (done, total) => {
         lastDone = done;
         lastTotal = total;
@@ -277,7 +351,7 @@ async function send(img = currentImage()) {
     state.sending = false;
     el.progressBar.classList.remove("is-live");
     el.progressText.textContent = ok
-      ? `Sent! ${lastDone}/${lastTotal}`
+      ? sentText(lastDone, lastTotal, summary, performance.now() - started)
       : state.userDisconnected
         ? `Sending cancelled at ${lastDone}/${lastTotal}`
         : `Stopped at ${lastDone}/${lastTotal}`;
@@ -287,6 +361,13 @@ async function send(img = currentImage()) {
   const next = state.resendImage;
   state.resendImage = null;
   if (ok && next && state.connected) await send(next);
+}
+
+function sentText(done, total, summary, elapsed) {
+  const seconds = ((summary?.ms ?? elapsed) / 1000).toFixed(1);
+  const missed = summary?.timeouts || 0;
+  const lines = missed === 1 ? "line" : "lines";
+  return `Sent ${done}/${total} in ${seconds} s` + (missed ? ` · projector didn't confirm ${missed} ${lines}` : "");
 }
 
 /** Something new is in the preview: clear the "sent" text so it doesn't lie. */
@@ -640,6 +721,7 @@ function init() {
   const problem = supportProblem();
   setError(el.supportBanner, problem);
   wire();
+  initTroubleshooting();
   renderConnection();
   renderPreview();
   rebuildMine();

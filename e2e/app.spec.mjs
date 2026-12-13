@@ -78,6 +78,8 @@ async function connect(page) {
   await expect(page.getByRole("button", { name: "Disconnect" })).toBeVisible();
 }
 
+const SENT = /^Sent 128\/128 in \d+\.\d s$/;
+
 const writes = (page) => page.evaluate(() => window.__bt.writes);
 
 /** Pixel stats of the projection preview canvas. */
@@ -164,7 +166,7 @@ test("step player: prev/next, auto-send, projector buttons", async ({ page }) =>
 
   await page.locator("#step-next").click();
   await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
-  await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+  await expect(page.locator("#progress-text")).toHaveText(SENT);
   expect(await writes(page)).toBe(128);
 
   await page.locator("#step-prev").click();
@@ -223,7 +225,7 @@ test("upload a picture, change style, send with progress", async ({ page }) => {
   await page.locator("#send-btn").click();
   await expect(page.locator("#send-btn")).toBeDisabled();
   await expect(page.locator("#file-input")).toBeDisabled();
-  await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+  await expect(page.locator("#progress-text")).toHaveText(SENT);
   await expect(page.locator("#send-btn")).toBeEnabled();
   expect(await page.locator("#progress-bar").evaluate((e) => e.style.width)).toBe("100%");
   expect(await writes(page)).toBe(128);
@@ -235,6 +237,48 @@ test("upload a picture, change style, send with progress", async ({ page }) => {
     return a.length === b.length && a.every((v, i) => v === b[i]);
   });
   expect(same).toBe(true);
+});
+
+test("troubleshooting: mode choice is saved, passed to sendImage, and the log fills", async ({ page }) => {
+  await open(page);
+  const box = page.locator("#troubleshoot");
+  await expect(page.locator("#transfer-mode")).toBeHidden();
+  await box.locator("summary").click();
+  const select = page.locator("#transfer-mode");
+  await expect(select).toBeVisible();
+  await expect(select).toHaveValue("safe");
+  await expect(select.locator("option")).toHaveText([
+    "Safe: 20-byte packets, confirmed",
+    "Whole line, confirmed",
+    "80-byte packets, confirmed",
+    "80-byte packets, fast",
+    "20-byte packets, fast",
+  ]);
+
+  await connect(page);
+  await expect(page.locator("#log-box")).toContainText("Connected to smART_sketcher2.0");
+  await select.selectOption("line");
+  await page.locator('.tile[data-id="cat"]').click();
+  await page.evaluate(() => (globalThis.__silentLines = [7, 9]));
+  await page.locator("#send-btn").click();
+  await expect(page.locator("#progress-text")).toHaveText(/^Sent 128\/128 in \d+\.\d s · projector didn't confirm 2 lines$/);
+  expect(await page.evaluate(() => globalThis.__lastSendMode)).toBe("line");
+  const log = page.locator("#log-box");
+  await expect(log).toContainText('Sending picture in mode "line"');
+  await expect(log).toContainText("No OK after line 9");
+  await expect(log).toContainText('Transfer finished in mode "line"');
+  // Newest line at the bottom, scrolled into view.
+  expect(await log.evaluate((e) => e.textContent.trim().split("\n").at(-1))).toContain("Transfer finished");
+  expect(await log.evaluate((e) => Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop) <= 1)).toBe(true);
+
+  // The choice survives a reload.
+  await page.reload();
+  await expect(page.locator("#gallery .tile")).toHaveCount(22);
+  await expect(page.locator("#transfer-mode")).toHaveValue("line");
+
+  await page.locator("#troubleshoot summary").click();
+  await page.locator("#log-clear").click();
+  await expect(page.locator("#log-box")).toHaveText("");
 });
 
 test("send error is shown inline", async ({ page }) => {
@@ -284,7 +328,7 @@ test("step change in flight: Send waits, label and pixels change together", asyn
   await expect(page.locator("#send-btn")).toBeDisabled();
   await expect(page.locator("#step-label")).toHaveText("Step 1 of 5");
   await expect(page.locator("#step-label")).toHaveText("Step 2 of 5");
-  await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+  await expect(page.locator("#progress-text")).toHaveText(SENT);
 
   // A failed render leaves the previous step in place.
   await page.evaluate(() => {
@@ -342,7 +386,7 @@ for (const [name, viewport] of [
     await connect(page);
     await page.locator('.tile[data-id="unicorn"]').click();
     await page.locator("#step-next").click();
-    await expect(page.locator("#progress-text")).toHaveText("Sent! 128/128");
+    await expect(page.locator("#progress-text")).toHaveText(SENT);
     await page.waitForTimeout(300);
     await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: false });
     await page.screenshot({ path: testInfo.outputPath(`${name}-full.png`), fullPage: true });
