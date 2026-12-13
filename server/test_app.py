@@ -199,7 +199,8 @@ a friendly skeleton|a sad puppy|a princess|a pirate|a police officer
 a space rocket|a friendly vampire|a witch with a pumpkin|a horse race
 a swimming dolphin|whatever is your favorite|a shooting star over a castle
 a basketball shot|a garden with weeds|a dinosaur eating ice cream|draw a cat!
-a pirate flag with a skull|a haunted house with a happy ghost|a white grape
+a pirate flag with a skull|a friendly spider hero in a colorful costume
+a haunted house with a happy ghost|a white grape
 """.replace("\n", "|")
     .strip("|")
     .split("|")
