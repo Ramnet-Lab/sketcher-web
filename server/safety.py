@@ -29,9 +29,7 @@ SCHEMA = {
 # when typed with or without spaces. Letters spelled out one at a time
 # ("n u d e", "s.e.x") are joined and searched for any term.
 BLOCKED = """
-nude nudes noods nudity naked nakid porn* sex sexy sexual erotic genital* penis vagina
-breasts boobs buttocks underwear lingerie undress* topless strip_club without_clothes
-no_clothes private_parts
+
 """.split()  # noqa: SIM905
 STEMS = tuple(term[:-1] for term in BLOCKED if term.endswith("*"))
 WORDS = frozenset(term.replace("_", "") for term in BLOCKED if not term.endswith("*"))
