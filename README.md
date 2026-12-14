@@ -199,8 +199,8 @@ browser reaches through nginx at `/api/`. The browser never talks to ComfyUI dir
   Hugging Face on first start into the `models` volume and reused after that.
 - Endpoint: `POST /api/listen` with the raw recording (`audio/webm`, `audio/mp4`,
   `audio/ogg` or `audio/wav`). Limits: 2 MB and 15 seconds per clip, one transcription
-  at a time, 20 per minute and 300 per day per client. A few-second clip takes about a
-  second on a modern multi-core CPU.
+  at a time, 20 per minute and 300 per day per client. A few-second clip took about 1 to
+  1.4 seconds once warm, measured on a 16-thread server CPU.
 - The transcript only fills the idea box. Nothing is drawn until **Make it!** is pressed,
   and recordings and transcripts are never logged or stored.
 - Browsers that cannot record fall back to the browser's own speech recognition or the
@@ -227,9 +227,9 @@ browser reaches through nginx at `/api/`. The browser never talks to ComfyUI dir
   black and white, solid black areas wider than a few pixels are hollowed into outlines
   so everything can be traced, and the PNG metadata (which would contain the prompt)
   is removed. The browser then scales it to the projector's 160x128.
-- Time: with a recent NVIDIA GPU a picture usually takes a few seconds once the model is
-  loaded. The first picture after ComfyUI starts takes longer (tens of seconds) while the
-  17 GB checkpoint is read from disk; the service gives up on a picture after 105 seconds
+- Time: measured on an NVIDIA RTX 4000 Ada (20 GB), a picture takes about 3 to 6 seconds
+  once the model is loaded. The first picture after ComfyUI starts took about 64 seconds
+  while the 17 GB checkpoint was read from disk; the service gives up on a picture after 105 seconds
   with a friendly "try again" message, so a very slow first load may need one retry.
   Your times will depend on the GPU and disk.
 - GPU: the bundled container needs an NVIDIA GPU. 12 GB of VRAM or more is a comfortable
