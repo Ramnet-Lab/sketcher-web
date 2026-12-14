@@ -178,11 +178,22 @@ export function cleanPin(pin) {
   return String(pin ?? "").replace(/\D/g, "").slice(0, 12);
 }
 
-/** GET /api/health as { awake, pinRequired }. */
+/**
+ * GET /api/health as { awake, pinRequired, setUp }. setUp is false when the
+ * server answers but has no ComfyUI configured (`pictures: false`); the
+ * picture maker is then not awake either.
+ */
 export function readHealth(status, body) {
-  const awake = status === 200 && Boolean(body) && body.ok === true;
-  return { awake, pinRequired: !(body && body.pinRequired === false) };
+  const setUp = !(body && body.pictures === false);
+  const awake = status === 200 && Boolean(body) && body.ok === true && setUp;
+  return { awake, pinRequired: !(body && body.pinRequired === false), setUp };
 }
+
+/** What the asleep panel says when the server has no picture maker set up. */
+export const NOT_SET_UP = {
+  say: "The picture maker isn't set up here.",
+  grownup: "Grown-ups: set COMFYUI_URL on the server (see the README) to turn it on. Pictures and My picture still work.",
+};
 
 /**
  * POST /api/imagine as { ok: true, image, title } or { ok: false, reason, message }.
@@ -329,9 +340,18 @@ export function initImagine(hooks) {
   const st = { health: null, view: "ask", selected: [], working: false, showing: false, listening: null, recording: null, stopping: null, transcribing: false, recorderBroken: false, listenId: 0, pin: "", pinEntry: "", pinResolve: null };
   const currentPin = () => st.pin || readStore(PIN_KEY) || "";
 
+  const asleepSay = el.asleep.querySelector(".im-say");
+  const asleepGrownup = el.asleep.querySelector(".im-grownup");
+  const ASLEEP = { say: asleepSay?.textContent, grownup: asleepGrownup?.textContent };
+
   function setView(view) {
     st.view = view;
     const awake = !st.health || st.health.awake;
+    const off = Boolean(st.health) && st.health.setUp === false;
+    const words = off ? NOT_SET_UP : ASLEEP;
+    if (asleepSay) asleepSay.textContent = words.say;
+    if (asleepGrownup) asleepGrownup.textContent = words.grownup;
+    el.wake.hidden = off;
     el.asleep.hidden = awake;
     el.ask.hidden = !awake || view !== "ask";
     el.wait.hidden = !awake || view !== "wait";

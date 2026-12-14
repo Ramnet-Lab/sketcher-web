@@ -1,0 +1,111 @@
+# Sketcher Studio: generic install, used by ./install.sh.
+# Settings come from .env (see .env.example). The owner's own server uses
+# deploy/ instead; keep the two in step when changing either.
+name: sketcher
+
+services:
+  # nginx: serves the app and puts every page, file and API call behind the PIN.
+  sketcher-web:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM nginx:1.31-alpine
+        COPY index.html styles.css /usr/share/nginx/html/
+        COPY src /usr/share/nginx/html/src
+        COPY drawings /usr/share/nginx/html/drawings
+        RUN find /usr/share/nginx/html -name '*.md' -delete
+    restart: unless-stopped
+    depends_on:
+      - sketcher-imagine
+    ports:
+      - "${SKETCHER_BIND:-0.0.0.0}:${SKETCHER_PORT:-8420}:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Reverse proxies allowed to name the real client (empty: none).
+      - ./trusted-proxies.conf:/etc/nginx/trusted-proxies.conf:ro
+
+  # PIN, sessions, picture maker (talks to ComfyUI) and speech to text.
+  sketcher-imagine:
+    build: ./server
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    volumes:
+      - models:/models
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Lets COMFYUI_URL point at a ComfyUI running on this machine.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Optional bundled ComfyUI (profile "comfyui", needs an NVIDIA GPU).
+  # Downloads the FLUX.1-schnell fp8 checkpoint once, resuming if stopped.
+  comfyui-model:
+    profiles: [comfyui]
+    image: curlimages/curl:8.22.0
+    # Root in a fresh, root-owned volume, with no capabilities. The file it
+    # writes is world-readable, which is all ComfyUI needs.
+    user: "0:0"
+    restart: "no"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - comfyui-models:/models
+    environment:
+      MODEL_URL: https://huggingface.co/Comfy-Org/flux1-schnell/resolve/main/flux1-schnell-fp8.safetensors
+      MODEL_FILE: flux1-schnell-fp8.safetensors
+      MODEL_SHA256: ead426278b49030e9da5df862994f25ce94ab2ee4df38b556ddddb3db093bf72
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        cd /models
+        if [ -f "$$MODEL_FILE" ]; then echo "Model already downloaded."; exit 0; fi
+        echo "Downloading $$MODEL_FILE (about 17 GB). Stopping is safe: it resumes."
+        curl -fL --retry 10 --retry-all-errors --retry-delay 5 -C - -o "$$MODEL_FILE.part" "$$MODEL_URL"
+        echo "Checking the download..."
+        if ! echo "$$MODEL_SHA256  $$MODEL_FILE.part" | sha256sum -c -; then
+          rm -f "$$MODEL_FILE.part"; echo "Download was damaged; run again." >&2; exit 1
+        fi
+        mv "$$MODEL_FILE.part" "$$MODEL_FILE"
+
+  comfyui:
+    profiles: [comfyui]
+    build:
+      context: ./deploy
+      dockerfile_inline: |
+        FROM pytorch/pytorch:2.14.1-cuda12.6-cudnn9-runtime
+        RUN apt-get update && apt-get install -y --no-install-recommends git \
+            && rm -rf /var/lib/apt/lists/*
+        RUN git clone --depth 1 --branch v0.48.2 \
+            https://github.com/comfyanonymous/ComfyUI.git /ComfyUI \
+            && pip install --no-cache-dir -r /ComfyUI/requirements.txt
+        RUN useradd --uid 1000 --create-home comfy \
+            && mkdir -p /ComfyUI/models/checkpoints \
+            && chown -R comfy:comfy /ComfyUI
+        USER comfy
+        WORKDIR /ComfyUI
+        CMD ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188"]
+    restart: unless-stopped
+    depends_on:
+      comfyui-model:
+        condition: service_completed_successfully
+    volumes:
+      - comfyui-models:/ComfyUI/models/checkpoints
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Not published: only sketcher-imagine talks to it, at http://comfyui:8188.
+
+volumes:
+  models:
+  comfyui-models:

@@ -25,6 +25,7 @@ SECRET = "test-secret-" + "x" * 32  # Test fixture only.
 
 @pytest.fixture
 def upstream(monkeypatch):
+    monkeypatch.setattr(pictures, "COMFY", "http://comfyui.test:8188")
     calls = []
 
     def respond(request):
@@ -70,6 +71,49 @@ def web(monkeypatch, upstream):
         yield client
 
 
+def test_without_comfyui_the_picture_maker_is_off(web, upstream, monkeypatch, capsys):
+    monkeypatch.setattr(pictures, "COMFY", "")
+    assert (
+        web.post("/api/login", json={"pin": PIN["X-Sketcher-PIN"]}).status_code == 200
+    )
+    assert web.get("/api/health").json() == {
+        "ok": True,
+        "model": None,
+        "pinRequired": True,
+        "pictures": False,
+    }
+    response = web.post(PATH, json={"text": "a cat"})
+    check_error(response, 501, "error")
+    assert "set up" in response.json()["message"]
+    assert upstream == []  # Nothing is sent anywhere.
+    assert "comfyui_not_set" in capsys.readouterr().out
+    # The PIN gate still comes first.
+    web.cookies.clear()
+    check_error(imagine(web, headers={"X-Sketcher-PIN": "9999"}), 401, "pin")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("", False),
+        ("comfyui:8188", False),
+        ("http://comfyui:8188", True),
+        ("https://comfy.example/", True),
+    ],
+)
+def test_comfyui_url_comes_from_the_environment(monkeypatch, value, expected):
+    import importlib
+
+    monkeypatch.setenv("COMFYUI_URL", value)
+    try:
+        module = importlib.reload(pictures)
+        assert module.configured() is expected
+        assert not module.COMFY.endswith("/")
+    finally:
+        monkeypatch.delenv("COMFYUI_URL")
+        importlib.reload(pictures)
+
+
 def imagine(web, text="a cat", headers=PIN):
     return web.post(PATH, json={"text": text}, headers=headers)
 
@@ -92,6 +136,7 @@ def test_contract_and_pipeline(web, upstream, capsys):
         "ok": True,
         "model": "flux1-schnell-fp8.safetensors",
         "pinRequired": True,
+        "pictures": True,
     }
     response = imagine(web, "  Draw   a DINO\u200bSAUR! ")
     assert response.status_code == 200

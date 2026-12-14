@@ -1,0 +1,13 @@
+# Build context of the sketcher-web image (docker-compose.yml): only
+# index.html, styles.css, src/ and drawings/ are copied in.
+.git
+.env
+.env.*
+.claude
+node_modules
+reference
+e2e
+test
+tools
+server
+docs

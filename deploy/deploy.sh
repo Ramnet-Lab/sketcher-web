@@ -15,6 +15,7 @@ ssh unraid 'mkdir -p /mnt/user/appdata/sketcher-web/html /mnt/user/appdata/sketc
 rsync -a --delete --exclude='.*' --exclude='*.md' --exclude=package.json \
     --exclude=node_modules/ --exclude=test/ --exclude=e2e/ --exclude=reference/ \
     --exclude=tools/ --exclude=server/ --exclude=deploy/ \
+    --exclude=docs/ --exclude=install.sh --exclude=docker-compose.yml \
     ./ unraid:/mnt/user/appdata/sketcher-web/html/
 rsync -a deploy/docker-compose.yml deploy/nginx.conf unraid:/mnt/user/appdata/sketcher-web/
 rsync -a server/Dockerfile server/requirements.txt server/app.py server/auth.py \
@@ -34,8 +35,19 @@ fi
 if ! grep -q '^SKETCHER_SECRET=' .env; then
     python3 -c 'import secrets; print("SKETCHER_SECRET=" + secrets.token_urlsafe(48))' >> .env
 fi
+# The picture service reads ComfyUI's address from the environment.
+if ! grep -q '^COMFYUI_URL=' .env; then
+    echo 'COMFYUI_URL=http://192.168.2.2:8190' >> .env
+fi
 chmod 600 .env
 cd /mnt/user/appdata/sketcher-web
+# cloudflared runs on Unraid's default Docker bridge (dynamic address), and
+# calls to the published port can also arrive from the sketcher-web network's
+# gateway: nginx trusts CF-Connecting-IP only from these.
+cat > trusted-proxies.conf <<'TRUST'
+172.17.0.0/16 1;
+192.168.16.1 1;
+TRUST
 docker compose up -d --build --force-recreate sketcher-imagine sketcher-web
 curl --retry 30 --retry-all-errors --retry-delay 1 -fsS -o /dev/null http://localhost:8420/login
 echo

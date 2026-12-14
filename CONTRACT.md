@@ -48,8 +48,9 @@ Imports only the functions above. Connection: on load, if Web Bluetooth is suppo
 
 ## Picture maker API (`/api/*`, added 2026-12-13)
 
-Served same-origin: nginx (the `sketcher-web` container on Unraid, port 8420) proxies
-`/api/` to the `sketcher-imagine` service. The browser never talks to ComfyUI or Ollama.
+Served same-origin: nginx (the `sketcher-web` container, port 8420) proxies
+`/api/` to the `sketcher-imagine` service. The browser never talks to ComfyUI.
+The service finds ComfyUI at `COMFYUI_URL` from its environment.
 
 ### The whole site is behind the PIN (added 2026-12-13)
 nginx asks the service (`auth_request`) before serving any path. Without a valid
@@ -71,7 +72,13 @@ With a session the API needs no PIN header. `X-Sketcher-PIN` still works for
 dialog recovers an expired session).
 
 ### `GET /api/health`
-`200 {"ok": true, "model": "<checkpoint name>", "pinRequired": true}` (needs a session).
+`200 {"ok": true, "model": "<checkpoint name>", "pinRequired": true, "pictures": true}`
+(needs a session). When `COMFYUI_URL` is not set (added 2026-12-13) it is
+`{"ok": true, "model": null, "pinRequired": true, "pictures": false}`, the Make a
+picture tab says the picture maker isn't set up (`readHealth` gives `setUp: false`,
+`awake: false`), and `POST /api/imagine` answers
+`501 {"ok": false, "reason": "error", "message": "...isn't set up..."}` after the PIN
+check (501 because nginx replaces other 5xx bodies).
 
 ### `POST /api/imagine`
 Request headers: `Content-Type: application/json`, and `X-Sketcher-PIN: <pin>` unless

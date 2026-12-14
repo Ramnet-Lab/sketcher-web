@@ -3,15 +3,22 @@ import base64
 import copy
 import io
 import json
+import os
 import secrets
 from pathlib import Path
 
 import httpx
 from PIL import Image, ImageChops, ImageFilter
 
-COMFY = "http://192.168.2.2:8190"
+# Where ComfyUI listens, e.g. http://comfyui:8188. Empty turns the picture
+# maker off: /api/health says so and /api/imagine answers "error".
+COMFY = os.environ.get("COMFYUI_URL", "").strip().rstrip("/")
 WORKFLOW = json.loads(Path(__file__).with_name("workflow.json").read_text())
 MODEL = WORKFLOW["1"]["inputs"]["ckpt_name"]
+
+
+def configured() -> bool:
+    return COMFY.startswith(("http://", "https://"))
 
 
 def hollow(lines: Image.Image, thick: int = 7, edge: int = 5) -> Image.Image:
