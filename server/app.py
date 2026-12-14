@@ -12,9 +12,10 @@ from time import monotonic
 import httpx
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
+import auth
 import pictures
 import safety
 import speech
@@ -59,12 +60,12 @@ class Limits:
         self.locked_until = 0
         self.requests = {kind: deque() for kind in BUDGETS}
 
-    def check(
-        self, supplied: bytes, pin: bytes, now: float, kind: str = "imagine"
-    ) -> str | None:
+    def check(self, allowed: bool, now: float, kind: str | None) -> str | None:
+        """allowed: a valid session or PIN. kind None (logging in) spends no
+        request budget."""
         if now < self.locked_until:
             return "busy"
-        if not hmac.compare_digest(supplied, pin):
+        if not allowed:
             while self.failures and self.failures[0] <= now - 600:
                 self.failures.popleft()
             self.failures.append(now)
@@ -73,6 +74,8 @@ class Limits:
                 self.failures.clear()
             return "pin"
         self.failures.clear()
+        if kind is None:
+            return None
         requests = self.requests[kind]
         per_minute, per_day = BUDGETS[kind]
         while requests and requests[0] <= now - 86400:
@@ -177,10 +180,6 @@ def reply(address, reason, log=None, message=None, **data):
     return JSONResponse({"ok": False, "reason": reason, "message": message}, status)
 
 
-async def health(request: Request):
-    return reply(client_ip(request), "health", model=pictures.MODEL, pinRequired=True)
-
-
 def load_speech():
     try:
         speech.model()
@@ -190,9 +189,13 @@ def load_speech():
 
 def create_app():
     pin = os.environ.get("SKETCHER_PIN", "")
-    if not re.fullmatch("[0-9]{4}", pin):
-        raise RuntimeError("Set SKETCHER_PIN to exactly four digits")
+    if not re.fullmatch("[0-9]{4,12}", pin):
+        raise RuntimeError("Set SKETCHER_PIN to 4 to 12 digits")
+    secret = os.environ.get("SKETCHER_SECRET", "")
+    if len(secret) < 32:
+        raise RuntimeError("Set SKETCHER_SECRET to at least 32 random characters")
     expected = pin.encode()
+    session_key = auth.signing_key(secret.encode(), pin)
     # Run one Uvicorn worker so every client shares this gate and PIN state.
     gate = asyncio.Lock()
     global_pin_limit = GlobalPinLimit()
@@ -201,20 +204,94 @@ def create_app():
 
     listen_gate = asyncio.Lock()
 
-    def admit(request: Request, address: str, now: float, kind: str):
-        """PIN check, lockouts and rate limits shared by every endpoint."""
-        supplied = request.headers.get("x-sketcher-pin", "").encode()
-        if global_pin_limit.locked(now):
+    def signed_in(request: Request) -> bool:
+        return auth.valid(session_key, request.cookies.get(auth.COOKIE))
+
+    def admit(request: Request, address: str, now: float, kind: str | None):
+        """Session or PIN check, lockouts and rate limits shared by every
+        endpoint. A valid session cookie stands in for the PIN header."""
+        session = kind is not None and signed_in(request)
+        # A global lockout refuses every PIN, right or wrong, but not a
+        # session that was signed in before it.
+        if global_pin_limit.locked(now) and not session:
             return reply(address, "busy", log="pin_global_lockout")
+        if kind is None:  # Logging in: the PIN is in the body, checked there.
+            allowed = None
+        elif session:
+            allowed = True
+        else:
+            supplied = request.headers.get("x-sketcher-pin", "").encode()
+            allowed = hmac.compare_digest(supplied, expected)
         limits = clients.get(client_key(address), now)
         if limits is None:
             return reply(address, "busy", log="too_many_clients")
-        denied = limits.check(supplied, expected, now, kind)
+        if allowed is None:
+            return limits
+        denied = limits.check(allowed, now, kind)
         if denied == "pin" and global_pin_limit.failed(now):
             return reply(address, "pin", log="pin_global_lockout_started")
         if denied:
             return reply(address, denied)
         return None
+
+    async def health(request: Request):
+        address = client_ip(request)
+        if not signed_in(request):
+            return reply(address, "pin")
+        return reply(address, "health", model=pictures.MODEL, pinRequired=True)
+
+    async def auth_check(request: Request):
+        """nginx asks this before serving anything: 204 lets the request
+        through, 401 sends it to the login page."""
+        if signed_in(request):
+            return Response(status_code=204)
+        # The picture and voice endpoints check a PIN header themselves,
+        # with lockouts, so a request carrying one is passed on to them.
+        if (
+            request.headers.get("x-sketcher-pin")
+            and request.headers.get("x-auth-method") == "POST"
+            and request.headers.get("x-auth-path") in ("/api/imagine", "/api/listen")
+        ):
+            return Response(status_code=204)
+        return Response(status_code=401)
+
+    async def login_page(request: Request):
+        return HTMLResponse(auth.LOGIN_PAGE, headers=auth.PAGE_HEADERS)
+
+    async def login(request: Request):
+        now = monotonic()
+        address = client_ip(request)
+        limits = admit(request, address, now, None)
+        if isinstance(limits, Response):
+            return limits
+        supplied = ""
+        if (
+            request.headers.get("content-type", "").split(";")[0].strip().lower()
+            == "application/json"
+        ):
+            try:
+                body = await request.json()
+            except (ValueError, RecursionError):
+                body = None
+            if isinstance(body, dict) and isinstance(body.get("pin"), str):
+                supplied = body["pin"]
+        allowed = hmac.compare_digest(supplied.encode(), expected)
+        denied = limits.check(allowed, now, None)
+        if denied == "pin" and global_pin_limit.failed(now):
+            return reply(address, "pin", log="pin_global_lockout_started")
+        if denied:
+            return reply(address, denied, log=f"login_{denied}")
+        response = reply(address, "login")
+        # nginx says "0" only for plain-http requests that didn't come
+        # through the Cloudflare tunnel.
+        secure = request.headers.get("x-sketcher-secure") != "0"
+        response.headers["set-cookie"] = auth.cookie(auth.issue(session_key), secure)
+        return response
+
+    async def logout(request: Request):
+        response = reply(client_ip(request), "logout")
+        response.headers["set-cookie"] = auth.cleared_cookie()
+        return response
 
     async def listen(request: Request):
         start = monotonic()
@@ -318,6 +395,14 @@ def create_app():
         lifespan=lifespan,
         routes=[
             Route("/api/health", health),
+            Route("/login", login_page),
+            Route("/api/login", login, methods=["POST"]),
+            Route("/api/logout", logout, methods=["POST"]),
+            Route(
+                "/api/auth/check",
+                auth_check,
+                methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            ),
             Route("/api/imagine", imagine, methods=["POST"]),
             Route("/api/listen", listen, methods=["POST"]),
         ],
