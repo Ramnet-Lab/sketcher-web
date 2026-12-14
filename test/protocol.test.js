@@ -4,7 +4,7 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 import { isSupported, Sketcher, TRANSFER_MODES } from "../src/ble.js";
 import {
   CHAR_UUID, CMD, DEVICE_NAME, HEIGHT, SERVICE_UUIDS, WIDTH,
-  buildCommand, parseNotification, rgbaToRgb565Lines,
+  buildCommand, normalizeUuid, parseNotification, rgbaToRgb565Lines,
 } from "../src/protocol.js";
 
 const encoder = new TextEncoder();
@@ -455,4 +455,17 @@ test("write errors are logged and close the link", async t => {
   await assert.rejects(sketcher.sendImage(image()), /GATT operation failed/);
   assert.ok(logs.includes("Write failed: GATT operation failed"));
   assert.equal(sketcher.connected, false);
+});
+
+test("normalizeUuid turns every form a browser reports into the lowercase 128-bit UUID", () => {
+  for (const value of [
+    "0000ffe3-0000-1000-8000-00805f9b34fb",
+    "0000FFE3-0000-1000-8000-00805F9B34FB",
+    "FFE3", "ffe3", "0xFFE3", "0xffe3", " ffe3 ", "0000FFE3", "0x0000ffe3", 0xffe3,
+  ]) {
+    assert.equal(normalizeUuid(value), CHAR_UUID, String(value));
+  }
+  assert.equal(normalizeUuid(0x180), "00000180-0000-1000-8000-00805f9b34fb");
+  assert.equal(normalizeUuid("6E400001-B5A3-F393-E0A9-E50E24DCCA9E"), "6e400001-b5a3-f393-e0a9-e50e24dcca9e");
+  assert.equal(normalizeUuid(undefined), "");
 });

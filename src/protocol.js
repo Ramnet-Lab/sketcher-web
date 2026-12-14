@@ -10,6 +10,22 @@ export const SERVICE_UUIDS = Object.freeze([uuid("ffe0"), uuid("ffe5")]);
 export const CHAR_UUID = uuid("ffe3");
 export const CHAR_UUIDS = Object.freeze([CHAR_UUID, ...["ffe1", "ffe2", "ffe4", "ffe9"].map(uuid)]);
 
+/**
+ * A Bluetooth UUID in the lowercase 128-bit form. Browsers built on
+ * CoreBluetooth (Bluefy on iOS) can report "FFE3", "0xFFE3" or uppercase
+ * full UUIDs, and some wrappers give numbers. Anything unrecognised comes
+ * back lowercased as it was.
+ */
+export function normalizeUuid(value) {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffffff) {
+    value = value.toString(16).padStart(value > 0xffff ? 8 : 4, "0");
+  }
+  const text = String(value ?? "").trim().toLowerCase().replace(/^0x/, "");
+  if (/^[0-9a-f]{4}$/.test(text)) return uuid(text);
+  if (/^[0-9a-f]{8}$/.test(text)) return `${text}-0000-1000-8000-00805f9b34fb`;
+  return text;
+}
+
 export const CMD = Object.freeze({
   SEND_IMAGE: 0x01,
   EXERCISE: 0x02,

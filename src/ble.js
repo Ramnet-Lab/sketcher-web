@@ -1,6 +1,6 @@
 import {
   CHAR_UUID, CHAR_UUIDS, CMD, DEVICE_NAME, HEIGHT, SERVICE_UUIDS, WIDTH,
-  buildCommand, parseNotification, rgbaToRgb565Lines,
+  buildCommand, normalizeUuid, parseNotification, rgbaToRgb565Lines,
 } from "./protocol.js";
 
 const CREDIT_TIMEOUT_MS = 2000;
@@ -24,17 +24,104 @@ export function isSupported() {
   return typeof globalThis.navigator?.bluetooth?.requestDevice === "function";
 }
 
-async function findChannels(server) {
+const PROPERTY_NAMES = [
+  "broadcast", "read", "writeWithoutResponse", "write", "notify", "indicate",
+  "authenticatedSignedWrites", "reliableWrite", "writableAuxiliaries",
+];
+
+// The write and notify flags of a characteristic. Some WebKit wrappers
+// (Bluefy on iOS) report none of them: the projector's main characteristic
+// (ffe3) is then assumed to do everything.
+function flags(channel) {
+  const props = channel.properties || {};
+  const names = ["write", "writeWithoutResponse", "notify", "indicate"];
+  const unknown = names.every(name => props[name] === undefined);
+  const assume = unknown && normalizeUuid(channel.uuid) === CHAR_UUID;
+  return Object.fromEntries(names.map(name => [name, assume || Boolean(props[name])]));
+}
+
+// The properties exactly as the browser reports them, for the log.
+function rawProperties(channel) {
+  const props = channel.properties;
+  if (!props) return "properties missing";
+  const set = PROPERTY_NAMES.filter(name => props[name]);
+  if (set.length) return set.join(", ");
+  return PROPERTY_NAMES.some(name => props[name] === false) ? "none" : "no property flags";
+}
+
+async function attempt(log, what, work) {
+  try {
+    return await work();
+  } catch (error) {
+    log(`${what} failed: ${error?.message || error}`);
+    return null;
+  }
+}
+
+// Lists the characteristics of one service, logging what the browser reports.
+async function readService(service, log, found) {
+  const entry = { uuid: service.uuid, channels: [] };
+  found.push(entry);
+  log(`Service ${service.uuid ?? "(no uuid)"}`);
+  let channels = await attempt(log, `Listing characteristics of ${service.uuid}`, () => service.getCharacteristics());
+  channels = [...(channels || [])];
+  if (!channels.some(channel => normalizeUuid(channel.uuid) === CHAR_UUID) && service.getCharacteristic) {
+    const main = await attempt(log, `Getting characteristic ffe3 of ${service.uuid}`, () => service.getCharacteristic(CHAR_UUID));
+    if (main) channels.push(main);
+  }
+  for (const channel of channels) {
+    log(`  Characteristic ${channel.uuid ?? "(no uuid)"} (${rawProperties(channel)})`);
+    entry.channels.push(channel);
+  }
+}
+
+function summary(found) {
+  if (!found.length) return "no services";
+  return found
+    .map(({ uuid, channels }) => {
+      const list = channels.map(channel => `${channel.uuid} (${rawProperties(channel)})`).join(", ");
+      return `service ${uuid}: ${list || "no characteristics"}`;
+    })
+    .join("; ");
+}
+
+function pickChannels(found) {
   let writer, notifier;
-  for (const service of await server.getPrimaryServices()) {
-    for (const channel of await service.getCharacteristics()) {
-      if (!CHAR_UUIDS.includes(channel.uuid)) continue;
-      const { write, writeWithoutResponse, notify, indicate } = channel.properties;
-      if ((write || writeWithoutResponse) && (!writer || channel.uuid === CHAR_UUID)) writer = channel;
-      if ((notify || indicate) && (!notifier || channel.uuid === CHAR_UUID)) notifier = channel;
+  for (const { channels } of found) {
+    for (const channel of channels) {
+      const id = normalizeUuid(channel.uuid);
+      if (!CHAR_UUIDS.includes(id)) continue;
+      const { write, writeWithoutResponse, notify, indicate } = flags(channel);
+      const main = id === CHAR_UUID;
+      if ((write || writeWithoutResponse) && (!writer || main)) writer = channel;
+      if ((notify || indicate) && (!notifier || main)) notifier = channel;
     }
   }
-  if (!writer || !notifier) throw new Error("Projector needs both write and notification characteristics.");
+  return { writer, notifier };
+}
+
+// Ask for the projector's known services first: on iOS getPrimaryServices()
+// with no argument can come back incomplete. Fall back to it only when the
+// known services do not give both channels.
+async function findChannels(server, log = () => {}) {
+  const found = [];
+  for (const id of SERVICE_UUIDS) {
+    if (!server.getPrimaryService) break;
+    const service = await attempt(log, `Getting service ${id}`, () => server.getPrimaryService(id));
+    if (service) await readService(service, log, found);
+  }
+  let { writer, notifier } = pickChannels(found);
+  if (!writer || !notifier) {
+    const services = await attempt(log, "Listing all services", () => server.getPrimaryServices());
+    const known = new Set(found.map(entry => normalizeUuid(entry.uuid)));
+    for (const service of services || []) {
+      if (!known.has(normalizeUuid(service.uuid)) || service.uuid === undefined) await readService(service, log, found);
+    }
+    ({ writer, notifier } = pickChannels(found));
+  }
+  if (!writer || !notifier) {
+    throw new Error(`Projector needs both write and notification characteristics. Found: ${summary(found)}.`);
+  }
   return { writer, notifier };
 }
 
@@ -45,8 +132,9 @@ function requireOpen(session) {
 function write(session, bytes, command = false) {
   requireOpen(session);
   const channel = session.writer;
-  const withResponse = channel.properties.write && channel.writeValueWithResponse;
-  if (channel.properties.writeWithoutResponse && channel.writeValueWithoutResponse && !(command && withResponse)) {
+  const props = flags(channel);
+  const withResponse = props.write && channel.writeValueWithResponse;
+  if (props.writeWithoutResponse && channel.writeValueWithoutResponse && !(command && withResponse)) {
     return channel.writeValueWithoutResponse(bytes);
   }
   if (withResponse) return channel.writeValueWithResponse(bytes);
@@ -54,15 +142,15 @@ function write(session, bytes, command = false) {
 }
 
 function describeProperties(channel) {
-  const names = ["write", "writeWithoutResponse", "notify", "indicate"];
-  return names.filter(name => channel.properties[name]).join(", ") || "none";
+  const props = flags(channel);
+  return Object.keys(props).filter(name => props[name]).join(", ") || "none";
 }
 
 // Image data writes use the write type the transfer mode asks for, falling
 // back to the other one only when the characteristic does not offer it.
 function dataWriter(session, mode) {
   const channel = session.writer;
-  const { write: canWith, writeWithoutResponse: canWithout } = channel.properties;
+  const { write: canWith, writeWithoutResponse: canWithout } = flags(channel);
   let withResponse = mode.withResponse;
   if (withResponse && !canWith && canWithout) {
     withResponse = false;
@@ -76,7 +164,7 @@ function dataWriter(session, mode) {
     if (withResponse) {
       return channel.writeValueWithResponse ? channel.writeValueWithResponse(bytes) : channel.writeValue(bytes);
     }
-    return channel.writeValueWithoutResponse(bytes);
+    return channel.writeValueWithoutResponse ? channel.writeValueWithoutResponse(bytes) : channel.writeValue(bytes);
   };
 }
 
@@ -284,12 +372,17 @@ export class Sketcher extends EventTarget {
       // unless a newer session has already selected the same device.
       if (session.closed && this.#session?.device !== device) server.disconnect();
       requireOpen(session);
-      const { writer, notifier } = await findChannels(server);
+      const { writer, notifier } = await findChannels(server, text => this.#log(text));
       requireOpen(session);
       session.notifier = notifier;
       session.onNotify = event => this.#receive(session, event.target.value);
       notifier.addEventListener("characteristicvaluechanged", session.onNotify);
-      await notifier.startNotifications();
+      try {
+        await notifier.startNotifications();
+      } catch (error) {
+        this.#log(`Starting notifications on ${notifier.uuid} failed: ${errorText(error)}`);
+        throw error;
+      }
       requireOpen(session);
       session.writer = writer;
       this.#log(`Connected to ${device.name || "unnamed device"}`);

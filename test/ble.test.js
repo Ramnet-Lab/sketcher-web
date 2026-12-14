@@ -313,3 +313,108 @@ test("connect() during a reconnect stops it and opens the chooser", async () => 
   assert.equal(s.reconnecting, false);
   s.disconnect();
 });
+
+// iOS (Bluefy, CoreBluetooth) discovery. `server` is a fake GATT server.
+function iosDevice(server) {
+  const device = new EventTarget();
+  device.id = "ios";
+  device.name = "smART_sketcher2.0";
+  device.gatt = {
+    connected: false,
+    async connect() {
+      this.connected = true;
+      return server;
+    },
+    disconnect() {
+      this.connected = false;
+    },
+  };
+  return device;
+}
+
+function iosChar(uuid, properties) {
+  const char = new EventTarget();
+  char.uuid = uuid;
+  if (properties !== undefined) char.properties = properties;
+  char.subscribed = 0;
+  char.startNotifications = async () => {
+    char.subscribed++;
+    return char;
+  };
+  char.writeValue = async () => {};
+  return char;
+}
+
+async function connectTo(server) {
+  installBluetooth({ devices: [iosDevice(server)] });
+  const s = new Sketcher({ ...FAST, autoReconnect: false });
+  const { logs } = record(s);
+  return { s, logs, done: s.connect() };
+}
+
+const ALL = { write: true, writeWithoutResponse: true, notify: true };
+
+for (const [label, uuid] of [
+  ["uppercase full", "0000FFE3-0000-1000-8000-00805F9B34FB"],
+  ["short", "FFE3"],
+  ["0x short", "0xffe3"],
+]) {
+  test(`connects when the browser reports ${label} UUIDs`, async () => {
+    const char = iosChar(uuid, ALL);
+    const service = { uuid: uuid.replace(/e3/i, "E0"), getCharacteristics: async () => [char] };
+    const { s, logs, done } = await connectTo({ getPrimaryServices: async () => [service] });
+    await done;
+    assert.equal(s.connected, true);
+    assert.equal(char.subscribed, 1);
+    assert.ok(logs.some(t => t.includes(`Characteristic ${uuid} (writeWithoutResponse, write, notify)`)));
+    s.disconnect();
+  });
+}
+
+test("known services are used when getPrimaryServices() returns nothing", async () => {
+  const char = iosChar("FFE3", ALL);
+  const asked = [];
+  const server = {
+    getPrimaryServices: async () => [],
+    async getPrimaryService(id) {
+      asked.push(id);
+      if (id !== "0000ffe0-0000-1000-8000-00805f9b34fb") throw new Error("No such service");
+      return { uuid: "FFE0", getCharacteristics: async () => [], getCharacteristic: async () => char };
+    },
+  };
+  const { s, logs, done } = await connectTo(server);
+  await done;
+  assert.equal(s.connected, true);
+  assert.ok(asked.includes("0000ffe0-0000-1000-8000-00805f9b34fb"));
+  assert.ok(logs.some(t => t === "Service FFE0"));
+  assert.ok(logs.some(t => /Getting service 0000ffe5.*failed: No such service/.test(t)));
+  s.disconnect();
+});
+
+test("ffe3 without property flags is used for writing and notifications", async () => {
+  const char = iosChar("FFE3");
+  const service = { uuid: "FFE0", getCharacteristics: async () => [char] };
+  const { s, logs, done } = await connectTo({ getPrimaryServices: async () => [service] });
+  await done;
+  assert.equal(s.connected, true);
+  assert.equal(char.subscribed, 1);
+  assert.ok(logs.some(t => t.includes("Characteristic FFE3 (properties missing)")));
+  s.disconnect();
+});
+
+test("a failed discovery names what was found", async () => {
+  const other = iosChar("FFE1", { read: true });
+  const service = { uuid: "FFE0", getCharacteristics: async () => [other] };
+  const { s, done } = await connectTo({ getPrimaryServices: async () => [service] });
+  await assert.rejects(done, error => {
+    assert.match(error.message, /^Projector needs both write and notification characteristics\./);
+    assert.match(error.message, /Found: service FFE0: FFE1 \(read\)/);
+    return true;
+  });
+  assert.equal(s.connected, false);
+});
+
+test("a discovery with no services says so", async () => {
+  const { done } = await connectTo({ getPrimaryServices: async () => [] });
+  await assert.rejects(done, /Found: no services\./);
+});
