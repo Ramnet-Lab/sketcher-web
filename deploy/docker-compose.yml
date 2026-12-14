@@ -17,6 +17,10 @@ services:
     restart: unless-stopped
     env_file: ../sketcher-imagine/.env
     read_only: true
+    volumes:
+      - ../sketcher-imagine/models:/models
+    tmpfs:
+      - /tmp
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true

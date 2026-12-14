@@ -4,6 +4,7 @@ import json
 import os
 import re
 from collections import deque
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from ipaddress import ip_address, ip_network
 from time import monotonic
@@ -16,6 +17,7 @@ from starlette.routing import Route
 
 import pictures
 import safety
+import speech
 
 ERRORS = {
     "pin": (401, "Please ask a grown-up for the picture PIN."),
@@ -26,9 +28,22 @@ ERRORS = {
 }
 
 
-# Seconds for one whole picture, so a stuck Ollama or ComfyUI (for example
+# Seconds for one whole picture, so a stuck ComfyUI (for example
 # after running out of GPU memory) ends in the friendly "error" reply.
 DEADLINE = 105
+# Requests a client may make per minute and per day, per endpoint.
+BUDGETS = {"imagine": (10, 100), "listen": (20, 300)}
+AUDIO_TYPES = {
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg",
+    "audio/wav",
+    "audio/wave",
+    "audio/x-wav",
+}
+MAX_AUDIO = 2 * 1024 * 1024
+SILENT = "I didn't hear anything. Try again!"
+TOO_LONG = "Try a shorter picture idea!"
 
 
 # Per-client state is dropped after a day idle, which outlasts every window.
@@ -42,9 +57,11 @@ class Limits:
     def __init__(self):
         self.failures = deque()
         self.locked_until = 0
-        self.requests = deque()
+        self.requests = {kind: deque() for kind in BUDGETS}
 
-    def check(self, supplied: bytes, pin: bytes, now: float) -> str | None:
+    def check(
+        self, supplied: bytes, pin: bytes, now: float, kind: str = "imagine"
+    ) -> str | None:
         if now < self.locked_until:
             return "busy"
         if not hmac.compare_digest(supplied, pin):
@@ -56,13 +73,15 @@ class Limits:
                 self.failures.clear()
             return "pin"
         self.failures.clear()
-        while self.requests and self.requests[0] <= now - 86400:
-            self.requests.popleft()
-        if len(self.requests) >= 100 or (
-            len(self.requests) >= 10 and self.requests[-10] > now - 60
+        requests = self.requests[kind]
+        per_minute, per_day = BUDGETS[kind]
+        while requests and requests[0] <= now - 86400:
+            requests.popleft()
+        if len(requests) >= per_day or (
+            len(requests) >= per_minute and requests[-per_minute] > now - 60
         ):
             return "busy"
-        self.requests.append(now)
+        requests.append(now)
         return None
 
 
@@ -137,27 +156,36 @@ def client_ip(request: Request) -> str:
     return request.client.host
 
 
-def reply(address, reason, log=None, **data):
+def write_log(address, result, reason):
+    # Never log request text, transcripts or audio.
+    record = {
+        "time": datetime.now(UTC).isoformat(),
+        "client": address,
+        "result": result,
+        "reason": reason,
+    }
+    print(json.dumps(record), flush=True)
+
+
+def reply(address, reason, log=None, message=None, **data):
     ok = reason not in ERRORS
-    print(
-        json.dumps(
-            {
-                "time": datetime.now(UTC).isoformat(),
-                "client": address,
-                "result": "accepted" if ok else "refused",
-                "reason": log or reason,
-            }
-        ),
-        flush=True,
-    )
+    write_log(address, "accepted" if ok else "refused", log or reason)
     if ok:
         return JSONResponse({"ok": True, **data})
-    status, message = ERRORS[reason]
+    status, default = ERRORS[reason]
+    message = message or default
     return JSONResponse({"ok": False, "reason": reason, "message": message}, status)
 
 
 async def health(request: Request):
     return reply(client_ip(request), "health", model=pictures.MODEL, pinRequired=True)
+
+
+def load_speech():
+    try:
+        speech.model()
+    except Exception:  # noqa: BLE001
+        write_log("server", "error", "listen_model_error")
 
 
 def create_app():
@@ -171,20 +199,63 @@ def create_app():
 
     clients = Clients()
 
-    async def imagine(request: Request):
-        start = monotonic()
-        address = client_ip(request)
+    listen_gate = asyncio.Lock()
+
+    def admit(request: Request, address: str, now: float, kind: str):
+        """PIN check, lockouts and rate limits shared by every endpoint."""
         supplied = request.headers.get("x-sketcher-pin", "").encode()
-        if global_pin_limit.locked(start):
+        if global_pin_limit.locked(now):
             return reply(address, "busy", log="pin_global_lockout")
-        limits = clients.get(client_key(address), start)
+        limits = clients.get(client_key(address), now)
         if limits is None:
             return reply(address, "busy", log="too_many_clients")
-        denied = limits.check(supplied, expected, start)
-        if denied == "pin" and global_pin_limit.failed(start):
+        denied = limits.check(supplied, expected, now, kind)
+        if denied == "pin" and global_pin_limit.failed(now):
             return reply(address, "pin", log="pin_global_lockout_started")
         if denied:
             return reply(address, denied)
+        return None
+
+    async def listen(request: Request):
+        start = monotonic()
+        address = client_ip(request)
+        denied = admit(request, address, start, "listen")
+        if denied:
+            return denied
+        kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if kind not in AUDIO_TYPES:
+            return reply(address, "empty", message=SILENT, log="audio_type")
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > MAX_AUDIO:
+                return reply(address, "empty", message=SILENT, log="audio_size")
+        if not data:
+            return reply(address, "empty", message=SILENT)
+        if listen_gate.locked():
+            return reply(address, "busy")
+        async with listen_gate:
+            try:
+                # The worker thread can't be cancelled, so the gate stays held
+                # until it ends; a 15 s clip takes a few seconds on the CPU.
+                text = await asyncio.to_thread(speech.transcribe, bytes(data))
+            except speech.Unreadable:
+                return reply(address, "empty", message=SILENT, log="audio_unreadable")
+            except Exception:  # noqa: BLE001
+                # Undecodable audio or a model failure; never log the audio.
+                return reply(address, "error", log="listen_error")
+        text = safety.plain(text)
+        if not text:
+            return reply(address, "empty", message=SILENT)
+        ms = round((monotonic() - start) * 1000)
+        return reply(address, "heard", text=text, ms=ms)
+
+    async def imagine(request: Request):
+        start = monotonic()
+        address = client_ip(request)
+        denied = admit(request, address, start, "imagine")
+        if denied:
+            return denied
         if (
             request.headers.get("content-type", "").split(";")[0].strip().lower()
             != "application/json"
@@ -198,12 +269,24 @@ def create_app():
         if not isinstance(text, str):
             return reply(address, "empty")
         if len(text) > 300:
-            return reply(address, "unsafe")
+            return reply(address, "empty", message=TOO_LONG)
         text = safety.normalize(text)
         if not any(c.isalnum() for c in text):
             return reply(address, "empty")
-        if len(text) > 300 or safety.blocked(text):
+        if len(text) > 300:
+            return reply(address, "empty", message=TOO_LONG)
+        # The only content refused is nudity or sexual content. Check the raw
+        # text (spelled-out "n.u.d.e") and the plain text.
+        if safety.blocked(text):
             return reply(address, "unsafe")
+        # Strip punctuation, join hero names ("Spider-Man!" becomes
+        # "spiderman") and drop "can you draw me" for the picture prompt.
+        text = safety.plain(text)
+        if not text:
+            return reply(address, "empty")
+        if safety.blocked(text):
+            return reply(address, "unsafe")
+        subject = safety.subject(text)
         if gate.locked():
             return reply(address, "busy")
         async with gate:
@@ -215,9 +298,6 @@ def create_app():
                         timeout=httpx.Timeout(45, connect=3), trust_env=False
                     ) as client,
                 ):
-                    subject = await safety.subject_for(client, text)
-                    if not subject:
-                        return reply(address, "unsafe")
                     image = await pictures.draw(client, subject, job)
             except Exception:  # noqa: BLE001
                 # Upstream exceptions may contain prompts or request details.
@@ -227,9 +307,18 @@ def create_app():
         ms = round((monotonic() - start) * 1000)
         return reply(address, "picture", image=image, title=subject, ms=ms)
 
+    @asynccontextmanager
+    async def lifespan(app):
+        # Load the speech model in the background so the first request is fast.
+        warm = asyncio.create_task(asyncio.to_thread(load_speech))
+        yield
+        warm.cancel()
+
     return Starlette(
+        lifespan=lifespan,
         routes=[
             Route("/api/health", health),
             Route("/api/imagine", imagine, methods=["POST"]),
-        ]
+            Route("/api/listen", listen, methods=["POST"]),
+        ],
     )
