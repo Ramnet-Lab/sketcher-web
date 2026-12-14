@@ -59,9 +59,15 @@ test("cleanPin keeps digits only", () => {
 });
 
 test("readHealth: awake only on 200 with ok, PIN required unless said otherwise", () => {
-  assert.deepEqual(readHealth(200, { ok: true, model: "m", pinRequired: true }), { awake: true, pinRequired: true });
-  assert.deepEqual(readHealth(200, { ok: true, pinRequired: false }), { awake: true, pinRequired: false });
-  assert.deepEqual(readHealth(200, { ok: true }), { awake: true, pinRequired: true });
+  assert.deepEqual(readHealth(200, { ok: true, model: "m", pinRequired: true }), { awake: true, pinRequired: true, setUp: true });
+  assert.deepEqual(readHealth(200, { ok: true, pinRequired: false }), { awake: true, pinRequired: false, setUp: true });
+  assert.deepEqual(readHealth(200, { ok: true }), { awake: true, pinRequired: true, setUp: true });
+  assert.deepEqual(readHealth(200, { ok: true, model: null, pinRequired: true, pictures: false }), {
+    awake: false,
+    pinRequired: true,
+    setUp: false,
+  });
+  assert.equal(readHealth(404, null).setUp, true);
   assert.equal(readHealth(404, null).awake, false);
   assert.equal(readHealth(0, null).awake, false);
   assert.equal(readHealth(200, { ok: false }).awake, false);
@@ -125,7 +131,7 @@ test("requestPicture without a PIN sends no PIN header; failures become friendly
 });
 
 test("checkHealth: awake, asleep on a 404 page, asleep when unreachable", async () => {
-  assert.deepEqual(await checkHealth({ fetchFn: reply(200, { ok: true, pinRequired: true }) }), { awake: true, pinRequired: true });
+  assert.deepEqual(await checkHealth({ fetchFn: reply(200, { ok: true, pinRequired: true }) }), { awake: true, pinRequired: true, setUp: true });
   assert.equal((await checkHealth({ fetchFn: reply(404) })).awake, false);
   assert.equal((await checkHealth({ fetchFn: async () => { throw new TypeError("x"); } })).awake, false);
 });

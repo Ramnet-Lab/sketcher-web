@@ -591,6 +591,16 @@ test("health down: the picture maker is asleep, everything else works, Try again
   await expect(page.locator("#im-asleep")).toBeHidden();
 });
 
+test("no ComfyUI on the server: the tab says it isn't set up, with no Try again", async ({ page }) => {
+  await api(page, { health: [200, { ok: true, model: null, pinRequired: true, pictures: false }] });
+  await open(page);
+  await expect(page.locator("#im-asleep")).toBeVisible();
+  await expect(page.locator("#im-asleep")).toContainText("isn't set up here");
+  await expect(page.locator("#im-asleep")).toContainText("COMFYUI_URL");
+  await expect(page.locator("#im-wake")).toBeHidden();
+  await expect(page.locator("#im-ask")).toBeHidden();
+});
+
 test("unreachable API (network error) is asleep too", async ({ page }) => {
   await api(page, { health: [0] });
   await open(page);

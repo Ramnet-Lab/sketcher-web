@@ -45,6 +45,7 @@ AUDIO_TYPES = {
 MAX_AUDIO = 2 * 1024 * 1024
 SILENT = "I didn't hear anything. Try again!"
 TOO_LONG = "Try a shorter picture idea!"
+NOT_SET_UP = "The picture maker isn't set up here yet. Ask a grown-up!"
 
 
 # Per-client state is dropped after a day idle, which outlasts every window.
@@ -170,13 +171,14 @@ def write_log(address, result, reason):
     print(json.dumps(record), flush=True)
 
 
-def reply(address, reason, log=None, message=None, **data):
+def reply(address, reason, log=None, message=None, status=None, **data):
     ok = reason not in ERRORS
     write_log(address, "accepted" if ok else "refused", log or reason)
     if ok:
         return JSONResponse({"ok": True, **data})
-    status, default = ERRORS[reason]
+    code, default = ERRORS[reason]
     message = message or default
+    status = status or code
     return JSONResponse({"ok": False, "reason": reason, "message": message}, status)
 
 
@@ -238,7 +240,13 @@ def create_app():
         address = client_ip(request)
         if not signed_in(request):
             return reply(address, "pin")
-        return reply(address, "health", model=pictures.MODEL, pinRequired=True)
+        if not pictures.configured():
+            return reply(
+                address, "health", model=None, pinRequired=True, pictures=False
+            )
+        return reply(
+            address, "health", model=pictures.MODEL, pinRequired=True, pictures=True
+        )
 
     async def auth_check(request: Request):
         """nginx asks this before serving anything: 204 lets the request
@@ -333,6 +341,11 @@ def create_app():
         denied = admit(request, address, start, "imagine")
         if denied:
             return denied
+        if not pictures.configured():
+            # 501, not 503: nginx replaces 5xx bodies except this one.
+            return reply(
+                address, "error", message=NOT_SET_UP, log="comfyui_not_set", status=501
+            )
         if (
             request.headers.get("content-type", "").split(";")[0].strip().lower()
             != "application/json"
