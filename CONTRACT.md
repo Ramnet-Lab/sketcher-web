@@ -51,11 +51,31 @@ Imports only the functions above. Connection: on load, if Web Bluetooth is suppo
 Served same-origin: nginx (the `sketcher-web` container on Unraid, port 8420) proxies
 `/api/` to the `sketcher-imagine` service. The browser never talks to ComfyUI or Ollama.
 
+### The whole site is behind the PIN (added 2026-12-13)
+nginx asks the service (`auth_request`) before serving any path. Without a valid
+session, a page load (GET or HEAD accepting `text/html`) gets `302` to `/login`, and
+every other request gets `401 {"ok": false, "reason": "pin", "message": "..."}`. Only
+`GET /login` and `POST /api/login` are exempt. Every response is
+`Cache-Control: private, no-store`.
+
+- `GET /login`: self-contained PIN pad page (inline CSS and script only).
+- `POST /api/login`, body `{"pin": "<4 to 12 digits>"}`: `200 {"ok": true}` with a
+  `sketcher_session` cookie (HttpOnly, SameSite=Strict, Path=/, 30 days; Secure when
+  reached through the tunnel). Wrong PINs give `401 pin` and count toward the same
+  per-client and global lockouts as the PIN header (`429 busy` while locked). A new PIN
+  or server secret logs every session out.
+- `POST /api/logout`: `200 {"ok": true}` and clears the cookie.
+
+With a session the API needs no PIN header. `X-Sketcher-PIN` still works for
+`POST /api/imagine` and `POST /api/listen` without a session (so the existing PIN
+dialog recovers an expired session).
+
 ### `GET /api/health`
-`200 {"ok": true, "model": "<checkpoint name>", "pinRequired": true}`
+`200 {"ok": true, "model": "<checkpoint name>", "pinRequired": true}` (needs a session).
 
 ### `POST /api/imagine`
-Request headers: `Content-Type: application/json`, `X-Sketcher-PIN: <pin>`.
+Request headers: `Content-Type: application/json`, and `X-Sketcher-PIN: <pin>` unless
+signed in.
 Body: `{"text": "<what the child said or typed, max 300 chars>"}`.
 
 Responses (always JSON):
