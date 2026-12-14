@@ -59,12 +59,16 @@ Request headers: `Content-Type: application/json`, `X-Sketcher-PIN: <pin>`.
 Body: `{"text": "<what the child said or typed, max 300 chars>"}`.
 
 Responses (always JSON):
-- `200 {"ok": true, "image": "data:image/png;base64,...", "title": "a happy dinosaur", "ms": 4200}`
+- `200 {"ok": true, "image": "data:image/png;base64,...", "title": "a dinosaur", "ms": 4200}`
   The image is a 640x512 (5:4, same shape as the projector's 160x128) black-and-white
-  coloring-page line drawing on a white background.
+  action-comic line drawing for tracing on a white background. `title` is the subject
+  that was drawn: the text without punctuation or leading "can you draw me", lowercase.
 - `401 {"ok": false, "reason": "pin", "message": "..."}`: PIN missing or wrong.
-- `422 {"ok": false, "reason": "unsafe", "message": "<kid-friendly redirect, e.g. Let's draw something else! How about a puppy?>"}`
-- `422 {"ok": false, "reason": "empty", "message": "..."}`: nothing usable in the text.
+- `422 {"ok": false, "reason": "unsafe", "message": "<kid-friendly redirect>"}`: only for
+  nudity or sexual content (changed 2026-12-13: the parent chose to allow every other
+  subject, so weapons, monsters, scary things and so on are drawn).
+- `422 {"ok": false, "reason": "empty", "message": "..."}`: nothing usable in the text,
+  or more than 300 characters.
 - `429 {"ok": false, "reason": "busy", "message": "..."}`: another picture is being made, or rate limited.
 - `5xx {"ok": false, "reason": "error", "message": "..."}`
 

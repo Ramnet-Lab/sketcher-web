@@ -28,7 +28,7 @@ ERRORS = {
 }
 
 
-# Seconds for one whole picture, so a stuck Ollama or ComfyUI (for example
+# Seconds for one whole picture, so a stuck ComfyUI (for example
 # after running out of GPU memory) ends in the friendly "error" reply.
 DEADLINE = 105
 # Requests a client may make per minute and per day, per endpoint.
@@ -43,6 +43,7 @@ AUDIO_TYPES = {
 }
 MAX_AUDIO = 2 * 1024 * 1024
 SILENT = "I didn't hear anything. Try again!"
+TOO_LONG = "Try a shorter picture idea!"
 
 
 # Per-client state is dropped after a day idle, which outlasts every window.
@@ -268,19 +269,24 @@ def create_app():
         if not isinstance(text, str):
             return reply(address, "empty")
         if len(text) > 300:
-            return reply(address, "unsafe")
+            return reply(address, "empty", message=TOO_LONG)
         text = safety.normalize(text)
         if not any(c.isalnum() for c in text):
             return reply(address, "empty")
-        if len(text) > 300 or safety.blocked(text):
+        if len(text) > 300:
+            return reply(address, "empty", message=TOO_LONG)
+        # The only content refused is nudity or sexual content. Check the raw
+        # text (spelled-out "n.u.d.e") and the plain text.
+        if safety.blocked(text):
             return reply(address, "unsafe")
-        # Check the raw text above (spelled-out "g-un"), then strip punctuation
-        # and join hero names ("Spider-Man!" becomes "spiderman") for the gate.
+        # Strip punctuation, join hero names ("Spider-Man!" becomes
+        # "spiderman") and drop "can you draw me" for the picture prompt.
         text = safety.plain(text)
         if not text:
             return reply(address, "empty")
         if safety.blocked(text):
             return reply(address, "unsafe")
+        subject = safety.subject(text)
         if gate.locked():
             return reply(address, "busy")
         async with gate:
@@ -292,13 +298,6 @@ def create_app():
                         timeout=httpx.Timeout(45, connect=3), trust_env=False
                     ) as client,
                 ):
-                    subject = await safety.subject_for(client, text)
-                    if not subject:
-                        # The gate is not fully deterministic; ask once more
-                        # before refusing text the blocklist allowed.
-                        subject = await safety.subject_for(client, text)
-                    if not subject:
-                        return reply(address, "unsafe")
                     image = await pictures.draw(client, subject, job)
             except Exception:  # noqa: BLE001
                 # Upstream exceptions may contain prompts or request details.
