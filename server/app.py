@@ -294,6 +294,10 @@ def create_app():
                 ):
                     subject = await safety.subject_for(client, text)
                     if not subject:
+                        # The gate is not fully deterministic; ask once more
+                        # before refusing text the blocklist allowed.
+                        subject = await safety.subject_for(client, text)
+                    if not subject:
                         return reply(address, "unsafe")
                     image = await pictures.draw(client, subject, job)
             except Exception:  # noqa: BLE001

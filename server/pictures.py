@@ -7,11 +7,23 @@ import secrets
 from pathlib import Path
 
 import httpx
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 COMFY = "http://192.168.2.2:8190"
 WORKFLOW = json.loads(Path(__file__).with_name("workflow.json").read_text())
 MODEL = WORKFLOW["1"]["inputs"]["ckpt_name"]
+
+
+def hollow(lines: Image.Image, thick: int = 7, edge: int = 5) -> Image.Image:
+    """Turn black areas wider than `thick` pixels into outlines about two
+    pixels wide, so shading the model adds can still be traced. Thinner
+    lines are kept as they are. `lines` is black (0) on white (255), mode L."""
+    # An opening of the black areas keeps only those `thick` pixels across.
+    solid = lines.filter(ImageFilter.MaxFilter(thick)).filter(
+        ImageFilter.MinFilter(thick)
+    )
+    inside = solid.filter(ImageFilter.MaxFilter(edge))  # Shrink them by 2 px.
+    return ImageChops.lighter(lines, ImageChops.invert(inside))
 
 
 def line_drawing(data: bytes) -> str:
@@ -19,7 +31,7 @@ def line_drawing(data: bytes) -> str:
         if image.size != (640, 512):
             raise ValueError("Unexpected image dimensions")
         gray = image.convert("L").filter(ImageFilter.MedianFilter(3))
-    lines = gray.point(lambda value: 255 if value >= 170 else 0, mode="1")
+    lines = hollow(gray.point(lambda value: 255 if value >= 170 else 0)).convert("1")
     lines.info.clear()  # Drop embedded ComfyUI graph and other PNG metadata.
     output = io.BytesIO()
     lines.save(output, format="PNG")

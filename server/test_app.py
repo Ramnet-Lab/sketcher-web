@@ -13,6 +13,7 @@ from PIL import Image, PngImagePlugin
 from starlette.testclient import TestClient
 
 import app
+import pictures
 import safety
 import speech
 
@@ -120,8 +121,9 @@ def test_contract_and_pipeline(web, upstream, capsys):
     workflow = json.loads(queue.content)["prompt"]
     prompt = workflow["2"]["inputs"]["text"]
     assert "a happy dinosaur" in prompt and "draw a dinosaur" not in prompt
-    assert prompt.startswith("a happy dinosaur. Gritty action-comic")
-    assert "on white" in prompt and "text or borders" in prompt
+    assert prompt.startswith("Clean outline line art for pencil tracing")
+    assert "Only draw: a happy dinosaur. Nothing else;" in prompt
+    assert "draw no people" in prompt and "no shading" in prompt
     assert "cute" not in prompt.replace("never chibi, cute", "")
     assert workflow["4"]["inputs"] == {"width": 640, "height": 512, "batch_size": 1}
     assert workflow["5"]["inputs"]["steps"] == 4
@@ -304,7 +306,7 @@ def test_incomplete_classifier_response(web, upstream, monkeypatch, done, reason
 
     monkeypatch.setattr(httpx.MockTransport, "handle_async_request", incomplete)
     check_error(imagine(web), 422, "unsafe")
-    assert len(upstream) == 1
+    assert len(upstream) == 2  # Refusals are asked twice.
 
 
 @pytest.mark.parametrize(
@@ -335,7 +337,7 @@ def test_ambiguous_denied_or_malicious_model_output(
 
     monkeypatch.setattr(httpx.MockTransport, "handle_async_request", classify)
     check_error(imagine(web), 422, "unsafe")
-    assert len(upstream) == 1
+    assert len(upstream) == 2  # Refusals are asked twice.
 
 
 @pytest.mark.parametrize("broken", ["/api/chat", "/prompt", "/history/job", "/view"])
@@ -763,3 +765,46 @@ def test_transcribe_silence_and_bad_audio(monkeypatch):
     fake.decode_audio = bad
     with pytest.raises(speech.Unreadable):
         speech.transcribe(b"audio")
+
+
+def test_gate_is_asked_twice_before_refusing(web, upstream, monkeypatch):
+    answers = ['{"safe":false,"subject":""}', '{"safe":true,"subject":"a t rex"}']
+    original = httpx.MockTransport.handle_async_request
+
+    async def flaky(transport, request):
+        if request.url.path == "/api/chat":
+            upstream.append(request)
+            return verdict(answers.pop(0))
+        return await original(transport, request)
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_async_request", flaky)
+    response = imagine(web, "a T-rex")
+    assert response.status_code == 200 and response.json()["title"] == "a t rex"
+
+
+def test_hollow_turns_black_areas_into_outlines():
+    image = Image.new("L", (100, 60), 255)
+    image.paste(0, (10, 10, 50, 50))  # A 40 px black square.
+    image.paste(0, (70, 5, 72, 55))  # A 2 px line.
+    image.paste(0, (80, 5, 84, 55))  # A 4 px line.
+    result = pictures.hollow(image)
+    assert result.getpixel((30, 30)) == 255  # Inside is white now.
+    for edge in [(10, 30), (11, 30), (49, 30), (30, 10), (30, 49)]:
+        assert result.getpixel(edge) == 0  # The outline stays.
+    for x in (70, 71, 80, 81, 82, 83):
+        assert result.getpixel((x, 30)) == 0  # Thin lines are untouched.
+    assert result.getpixel((60, 30)) == 255
+
+
+def test_subject_is_cleaned_like_the_request(web, upstream, monkeypatch):
+    async def gate(transport, request):
+        upstream.append(request)
+        return verdict(
+            '{"safe":true,"subject":"a t-rex roaring in Spider-Man\'s city"}'
+        )
+
+    monkeypatch.setattr(httpx.MockTransport, "handle_async_request", gate)
+    assert (
+        asyncio.run(safety.subject_for(httpx.AsyncClient(), "a t rex"))
+        == "a t rex roaring in spidermans city"
+    )
