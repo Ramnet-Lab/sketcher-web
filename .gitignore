@@ -1,3 +1,8 @@
-node_modules/
+node_modules
 .DS_Store
 .claude/worktrees/
+# Made by install.sh: secrets and local settings.
+.env
+.env.*
+!.env.example
+trusted-proxies.conf
